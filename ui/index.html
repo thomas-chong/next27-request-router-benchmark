@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Request routing · live demo</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1f2328; --muted:#5f6670; --line:#e3e6ea; --green:#188038; --greenbg:#e6f4ea;
+          --amber:#b06000; --amberbg:#fef3e0; --red:#c5221f; --redbg:#fce8e6; --blue:#1a73e8; --bluebg:#e8f0fe;
+          --mono:"JetBrains Mono","DejaVu Sans Mono",monospace; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"Google Sans",sans-serif; font-size:18px; }
+  header { height:64px; display:flex; align-items:center; gap:14px; padding:0 28px; background:#fff; border-bottom:1px solid var(--line); }
+  header h1 { font-size:24px; font-weight:500; margin:0 12px 0 0; }
+  .chip { display:inline-block; padding:4px 12px; border-radius:999px; font-size:15px; background:#eef0f3; color:var(--muted); white-space:nowrap; }
+  main { display:grid; grid-template-columns:1080px 1fr; gap:18px; padding:16px 22px; height:calc(1080px - 64px - 172px); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 20px; overflow:auto; min-height:0; }
+  h2 { font-size:19px; font-weight:500; margin:0 0 10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  h2 .sub { font-size:14.5px; font-weight:400; color:var(--muted); }
+  .inrow { display:flex; gap:10px; }
+  #q { flex:1; font:inherit; font-size:20px; padding:10px 14px; border:1.5px solid #c9ced5; border-radius:12px; }
+  .go { font:inherit; font-size:18px; font-weight:500; background:var(--blue); color:#fff; border:0; border-radius:12px; padding:0 24px; cursor:pointer; }
+  .quick { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; }
+  .quick button { font:inherit; font-size:15px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:#fafbfc; cursor:pointer; }
+  .res { border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .req { font-size:21px; margin-bottom:10px; }
+  .step { display:grid; grid-template-columns:200px 1fr; gap:14px; align-items:center; padding:10px 0; border-top:1px solid #f0f1f3; }
+  .step .k { font-size:15px; color:var(--muted); line-height:1.25; } .step .k b { display:block; color:var(--ink); font-size:17px; font-weight:500; }
+  .contract { font-family:var(--mono); font-size:17.5px; background:#f8f9fa; border-radius:10px; padding:8px 12px; display:inline-block; }
+  .ms { font-family:var(--mono); font-size:16px; background:#eef0f3; padding:3px 9px; border-radius:6px; margin-left:8px; white-space:nowrap; display:inline-block; }
+  .bar { position:relative; height:26px; background:#eef0f3; border-radius:8px; width:640px; }
+  .fill { position:absolute; left:0; top:0; bottom:0; border-radius:8px; transition:width .5s; }
+  .thr { position:absolute; top:-6px; bottom:-6px; width:3px; background:var(--ink); }
+  .thrl { position:absolute; top:30px; font-size:14px; color:var(--ink); white-space:nowrap; transform:translateX(-50%); }
+  .barv { font-family:var(--mono); font-size:17px; margin-left:12px; }
+  .queues { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; }
+  .q { border:1.5px solid var(--line); border-radius:10px; padding:7px 9px; font-size:14.5px; line-height:1.2; color:var(--muted); min-height:52px; }
+  .q b { display:block; font-family:var(--mono); font-size:13.5px; color:var(--ink); font-weight:500; }
+  .q.final { border:2.5px solid var(--green); background:var(--greenbg); color:var(--green); }
+  .q.guess { border:2.5px dashed var(--red); background:var(--redbg); }
+  .pill { font-weight:700; letter-spacing:.03em; padding:3px 11px; border-radius:8px; font-size:15px; }
+  .ok { background:var(--greenbg); color:var(--green); } .abs { background:var(--redbg); color:var(--red); } .fb { background:var(--bluebg); color:var(--blue); }
+  .spin { color:var(--blue); font-style:italic; }
+  .hist { margin-top:12px; font-size:15px; }
+  .hist div { padding:4px 0; border-bottom:1px solid #f0f1f3; color:var(--muted); }
+  .hist b { color:var(--ink); font-weight:500; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; }
+  th,td { text-align:left; padding:6px 6px; border-bottom:1px solid #eef0f3; vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:13.5px; } td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.gemma td { background:#f3faf5; }
+  .est { font-size:12px; font-weight:700; color:var(--amber); background:var(--amberbg); padding:1px 6px; border-radius:5px; margin-left:4px; }
+  .pre { font-size:12.5px; font-weight:700; color:#7a5af8; background:#f1edff; padding:2px 8px; border-radius:6px; }
+  img { width:100%; border-radius:10px; border:1px solid var(--line); margin-top:6px; }
+  .small { font-size:14px; color:var(--muted); }
+  .empty { color:var(--muted); font-size:17px; padding:10px 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Route customer requests with Gemma, and know when not to</h1>
+  <span class="chip">decision model: EmbeddingGemma-300m + trained head · local CPU</span>
+  <span class="chip" id="fbchip">fallback: …</span>
+  <span class="chip">BANKING77 (CC BY 4.0), 10 team queues</span>
+</header>
+<main>
+  <section id="live">
+    <h2>Which team owns this customer request? <span class="sub">live, one request at a time</span></h2>
+    <div class="inrow"><input id="q" data-testid="input" placeholder="Type a customer request…"><button class="go" data-testid="route" onclick="route()">Route</button></div>
+    <div class="quick" id="quick"></div>
+    <div id="result"><div class="empty">Pick a request. The small model returns a typed decision; when it is unsure, it hands off to Gemini.</div></div>
+    <div class="hist" id="hist"></div>
+  </section>
+  <section id="side">
+    <h2>Measured on the same 1,000 held-out requests <span class="pre" data-testid="precomputed">PRECOMPUTED</span></h2>
+    <div class="small" style="margin-bottom:6px">from results/comparison.md · API latency includes the network · Gemma cost is an ESTIMATE (Cloud Run CPU list price × measured CPU latency)</div>
+    <div id="cmp"></div>
+    <h2 style="margin-top:14px">Accuracy at each coverage level <span class="sub">held-out, n=3,080</span></h2>
+    <img src="/coverage_curve.png" data-testid="curve" alt="coverage curve">
+    <div class="small" id="full" data-testid="full" style="margin-top:6px"></div>
+  </section>
+</main>
+<script>
+let M = null, hist = [];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function post(u, b) { return (await fetch(u, {method:"POST", body:JSON.stringify(b)})).json(); }
+function setq(i) { document.getElementById("q").value = M.requests[i].text; }
+function queues(guess, final) {
+  return `<div class="queues" data-testid="queues">${M.queues.map(q => `<div class="q ${q.name === final ? "final" : q.name === guess ? "guess" : ""}" data-q="${q.name}"><b>${esc(q.name)}</b>${esc(q.desc)}</div>`).join("")}</div>`;
+}
+function bar(conf) {
+  const t = M.threshold, col = conf < t ? "var(--red)" : "var(--green)";
+  return `<div style="display:flex;align-items:center;padding-bottom:18px"><div class="bar" data-testid="bar"><div class="fill" style="width:${conf * 100}%;background:${col}"></div>
+    <div class="thr" style="left:${t * 100}%"></div><div class="thrl" style="left:${t * 100}%">abstain threshold ${t}</div></div><span class="barv">${conf.toFixed(2)}</span></div>`;
+}
+async function route() {
+  const text = document.getElementById("q").value.trim(); if (!text) return;
+  const label = (M.requests.find(r => r.text === text) || {}).true_queue;
+  const R = document.getElementById("result");
+  R.innerHTML = `<div class="res"><div class="req">“${esc(text)}”</div><div class="spin">EmbeddingGemma on CPU…</div></div>`;
+  const g = await post("/api/decide", {text}); const d = g.decision;
+  let h = `<div class="res" data-testid="res"><div class="req">“${esc(text)}”</div>
+    <div class="step" data-testid="contract"><div class="k"><b>Gemma decision</b>typed contract</div><div><span class="contract">${esc(JSON.stringify(d))}</span><span class="ms" data-testid="ms">${g.ms} ms · CPU</span></div></div>
+    <div class="step" data-testid="conf"><div class="k"><b>Confidence</b>${d.abstain ? '<span class="pill abs">ABSTAIN</span>' : '<span class="pill ok">CONFIDENT</span>'}</div><div>${bar(d.confidence)}</div></div>`;
+  const tail = `</div>`;
+  if (!d.abstain) {
+    h += `<div class="step" data-testid="route-step"><div class="k"><b>Routed to</b>${label ? "dataset label: " + esc(label) : ""}</div><div>${queues(null, d.queue)}</div></div>`;
+    R.innerHTML = h + tail; hist.unshift(`<b>${esc(d.queue)}</b> · Gemma ${g.ms} ms · “${esc(text)}”`); drawHist(); return;
+  }
+  const fbHead = `<div class="step" data-testid="fallback"><div class="k"><b>Hand-off to Gemini</b>${esc(M.fallback_model)}, Gemini API</div><div>`;
+  R.innerHTML = h + fbHead + `<span class="spin">not sure (${d.confidence.toFixed(2)} &lt; ${M.threshold}): asking Gemini…</span></div></div>` + tail;
+  const f = await post("/api/fallback", {text});
+  h += fbHead + `<span class="pill fb">GEMINI</span> queue=<b>${esc(f.queue)}</b> confidence=${esc(f.confidence)} <span class="ms" data-testid="fbms">${f.ms} ms · API</span></div></div>`;
+  h += `<div class="step" data-testid="route-step"><div class="k"><b>Routed to</b>${label ? "dataset label: " + esc(label) : ""}<br><span style="color:var(--red)">dashed = Gemma's guess, not used</span></div><div>${queues(d.queue, f.queue)}</div></div>`;
+  R.innerHTML = h + tail; hist.unshift(`<b>${esc(f.queue)}</b> · Gemma abstained (${g.ms} ms) → Gemini ${f.ms} ms · “${esc(text)}”`); drawHist();
+}
+function drawHist() { document.getElementById("hist").innerHTML = hist.slice(1).map(x => `<div>${x}</div>`).join(""); }
+async function init() {
+  M = await (await fetch("/api/meta")).json();
+  document.getElementById("fbchip").textContent = "fallback: " + M.fallback_model + " (Gemini API)";
+  document.getElementById("quick").innerHTML = M.requests.map((r, i) => `<button data-testid="r${i + 1}" onclick="setq(${i})">${esc(r.text)}</button>`).join("");
+  const [hdr, ...rows] = M.comparison;
+  const keep = [0, 1, 3, 4, 5];
+  document.getElementById("cmp").innerHTML = `<table data-testid="cmp"><tr>${keep.map(k => `<th>${esc(hdr[k])}</th>`).join("")}</tr>${rows.map((r, i) =>
+    `<tr class="${r[0].startsWith("Gemma decision") ? "gemma" : ""}" data-row="${i}">${keep.map(k => `<td class="${k ? "n" : ""}">${esc(r[k]).replace("(est.)", '<span class="est">ESTIMATE</span>')}</td>`).join("")}</tr>`).join("")}</table>`;
+  document.getElementById("full").innerHTML = `Full held-out (n=${M.full.n}): the small model answers <b>${M.full.coverage}%</b> itself, accuracy on those <b>${M.full.acc_kept}</b>; with the Gemini fallback, <b>${M.full.acc_overall}</b> overall.`;
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Build with build_rehearsal.sh: no repository, home directory, or key files in context.
+FROM python:3.12-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f AS base
+ENV PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 \
+    PORT=8080 TORCH_THREADS=4 PIP_CONFIG_FILE=/dev/null
+WORKDIR /app
+COPY inference-requirements.txt /tmp/
+ARG TORCH_BACKEND
+RUN pip --isolated install --no-cache-dir --index-url "https://download.pytorch.org/whl/${TORCH_BACKEND}" "torch==2.14.1+${TORCH_BACKEND}" \
+ && pip --isolated install --no-cache-dir --index-url https://pypi.org/simple -r /tmp/inference-requirements.txt \
+ && pip --isolated check
+COPY config.py decision_model.py rehearsal_server.py ./
+COPY model-identity.json /
+COPY decision_model.pkl /models/
+COPY encoder/ /encoder/
+USER 65532:65532
+EXPOSE 8080
+FROM base AS cpu
+CMD ["python", "rehearsal_server.py", "cpu"]
+FROM base AS l4
+# Cloud Run supplies the host NVIDIA L4 and driver. The cu126 wheel supplies CUDA userspace.
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/nvidia/lib
+CMD ["python", "rehearsal_server.py", "l4"]

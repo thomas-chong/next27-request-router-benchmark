@@ -1,0 +1,228 @@
+{
+  "systems": {
+    "gemma_local": {
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.978,
+        "macro_f1": 0.9796032835757937
+      },
+      "full": {
+        "n": 3080,
+        "accuracy": 0.9746753246753247,
+        "macro_f1": 0.9765738104843902
+      },
+      "label": "Gemma decision model (EmbeddingGemma-300m + head), CPU, no abstain",
+      "latency_p50_s": 0.16827881599601824,
+      "latency_p95_s": 0.24226925918046624,
+      "latency_note": "local CPU, 2 torch threads",
+      "cost_per_1k_usd": 0.009318777247788967,
+      "cost_kind": "ESTIMATE (Cloud Run CPU price x measured local latency)"
+    },
+    "flash_lite_zero": {
+      "label": "Gemini 3.5 Flash-Lite, zero-shot",
+      "model": "gemini-3.5-flash-lite",
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.88,
+        "macro_f1": 0.8843782941409722,
+        "unparsed": 0
+      },
+      "latency_p50_s": 0.6939,
+      "latency_p95_s": 0.82156,
+      "latency_note": "Gemini API from a local workstation (Hong Kong network), 4 concurrent workers (2 for hosted Gemma)",
+      "cost_per_1k_usd": 0.1715901,
+      "cost_kind": "MEASURED tokens x list price",
+      "mean_input_tokens": 394.042,
+      "mean_output_tokens": 21.351
+    },
+    "flash_lite_few": {
+      "label": "Gemini 3.5 Flash-Lite, few-shot (50 examples)",
+      "model": "gemini-3.5-flash-lite",
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.912,
+        "macro_f1": 0.9180768824377255,
+        "unparsed": 0
+      },
+      "latency_p50_s": 0.70985,
+      "latency_p95_s": 0.8480699999999999,
+      "latency_note": "Gemini API from a local workstation (Hong Kong network), 4 concurrent workers (2 for hosted Gemma)",
+      "cost_per_1k_usd": 0.6051251,
+      "cost_kind": "MEASURED tokens x list price",
+      "mean_input_tokens": 1847.042,
+      "mean_output_tokens": 20.405
+    },
+    "flash_zero": {
+      "label": "Gemini 3.8 Flash, zero-shot",
+      "model": "gemini-3.8-flash",
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.907,
+        "macro_f1": 0.9175566829152804,
+        "unparsed": 0
+      },
+      "latency_p50_s": 2.24665,
+      "latency_p95_s": 4.220755,
+      "latency_note": "Gemini API from a local workstation (Hong Kong network), 4 concurrent workers (2 for hosted Gemma)",
+      "cost_per_1k_usd": 0.645999,
+      "cost_kind": "MEASURED tokens x list price",
+      "mean_input_tokens": 394.042,
+      "mean_output_tokens": 93.458,
+      "cost_per_1k_usd_from_2027": 1.291998
+    },
+    "gemma_hosted_zero": {
+      "label": "Gemma 4 26B A4B (hosted, Gemini API), zero-shot",
+      "model": "gemma-4-26b-a4b-it",
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.871,
+        "macro_f1": 0.8848063381260692,
+        "unparsed": 26
+      },
+      "latency_p50_s": 0.93765,
+      "latency_p95_s": 1.136425,
+      "latency_note": "Gemini API from a local workstation (Hong Kong network), 4 concurrent workers (2 for hosted Gemma)",
+      "cost_per_1k_usd": 0.0,
+      "cost_kind": "MEASURED tokens x list price (free tier only; no paid tier exists)",
+      "mean_input_tokens": 394.042,
+      "mean_output_tokens": 19.353
+    },
+    "flash_lite_tuned": {
+      "label": "Gemini 3.5 Flash-Lite, supervised fine-tuned on the train split (Vertex AI)",
+      "model": "gemini-3.5-flash-lite-tuned",
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.914,
+        "macro_f1": 0.9172303453105423,
+        "unparsed": 0
+      },
+      "latency_p50_s": 0.62185,
+      "latency_p95_s": 1.1218599999999996,
+      "latency_note": "Vertex AI tuned endpoint (us multi-region) from a local workstation (Hong Kong network), 4 concurrent workers (2 for hosted Gemma)",
+      "cost_per_1k_usd": 0.13416166499999999,
+      "cost_kind": "MEASURED tokens x list price",
+      "mean_input_tokens": 193.042,
+      "mean_output_tokens": 9.359
+    },
+    "cascade": {
+      "subsample": {
+        "n": 1000,
+        "accuracy": 0.978,
+        "macro_f1": 0.9793358980902098,
+        "coverage_by_gemma": 0.985,
+        "abstain_rate": 0.015,
+        "accuracy_gemma_kept": 0.983756345177665,
+        "accuracy_gemma_on_abstained": 0.6,
+        "accuracy_fallback_on_abstained": 0.6,
+        "fallback_missing": 0
+      },
+      "full": {
+        "n": 3080,
+        "accuracy": 0.9743506493506493,
+        "macro_f1": 0.9758265131908239,
+        "coverage_by_gemma": 0.9821428571428571,
+        "abstain_rate": 0.017857142857142856,
+        "accuracy_gemma_kept": 0.9821487603305785,
+        "accuracy_gemma_on_abstained": 0.5636363636363636,
+        "accuracy_fallback_on_abstained": 0.5454545454545454,
+        "fallback_missing": 0
+      },
+      "label": "Gemma decision model + abstain (conf < 0.65) -> Gemini 3.5 Flash-Lite",
+      "threshold": 0.65,
+      "latency_fast_path_p50_s": 0.16827881599601824,
+      "latency_fast_path_p95_s": 0.24226925918046624,
+      "latency_fallback_path_p50_s": 0.8621788159960182,
+      "latency_fallback_path_p95_s": 1.0638292591804661,
+      "latency_p50_s": 0.16827881599601824,
+      "latency_p95_s": 0.24226925918046624,
+      "latency_note": "fast path = local CPU; fallback path = local p50/p95 + Flash-Lite p50/p95",
+      "cost_per_1k_usd": 0.012382886176360394,
+      "cost_kind": "ESTIMATE (Gemma part) + MEASURED (Flash-Lite tokens on the abstained share, full held-out rate)"
+    }
+  },
+  "tuning": {
+    "estimate": {
+      "base_model": "gemini-3.5-flash-lite",
+      "location": "us",
+      "epochs": 2,
+      "train_examples": 7997,
+      "validation_examples": 2000,
+      "train_tokens_per_epoch": 804169,
+      "billable_training_tokens": 1608338,
+      "token_count_method": "Gemini API countTokens on the exact JSONL contents (user + model turns), 100 per call",
+      "usd_per_1m_training_tokens": 3.0,
+      "tuning_usd": 4.825,
+      "inference_usd_per_1m": {
+        "input": 0.495,
+        "output": 4.125
+      },
+      "inference_1000_rows_usd": 0.0993,
+      "inference_assumption": "mean tokens of a training example as input (upper bound: includes the answer) + 12 output tokens, tuned endpoint price = 1.5 x base non-global",
+      "total_estimate_usd": 4.9243,
+      "spend_so_far_usd": 1.4936,
+      "spend_so_far_note": "results/spend.jsonl (T1) + T2 0.0587",
+      "gate_usd": 20.0,
+      "within_gate": true,
+      "leakage_check": {
+        "heldout_texts": 3080,
+        "train_dups_of_heldout_removed": 5,
+        "calib_dups_of_heldout_removed": 1,
+        "heldout_prompts_found_in_tuning_files": 0
+      },
+      "price_source": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing (fetched 2026-11-08, Model Tuning + Gemini 3.5 Flash-Lite standard)",
+      "ts": "2026-11-08T22:15:33Z"
+    },
+    "logged": {
+      "ts": "2026-11-08T22:51:56Z",
+      "model": "gemini-3.5-flash-lite",
+      "purpose": "flash_lite_tuned_training",
+      "kind": "tuning",
+      "training_tokens": 778219,
+      "training_tokens_source": "tuningDataStats.totalBillableTokenCount",
+      "epochs": 2,
+      "usd_per_1m_training_tokens": 3.0,
+      "usd": 2.334657,
+      "usd_is_estimate": true,
+      "usd_note": "list price x billable tokens; not reconciled with Cloud Billing",
+      "price_source": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing (fetched 2026-11-08, Model Tuning + Gemini 3.5 Flash-Lite standard)"
+    }
+  },
+  "calibration": {
+    "ece_calibrated": 0.0079096811688312,
+    "ece_uncalibrated": 0.0054505983766233645,
+    "bins": 10,
+    "mean_confidence_calibrated": 0.979783412987013,
+    "accuracy": 0.9746753246753247,
+    "temperature": 0.9186493514602073,
+    "threshold": 0.65,
+    "threshold_target_calib_accuracy": 0.99,
+    "calib_split_accuracy": 0.9845077461269365
+  },
+  "majority_class_accuracy_subsample": 0.156,
+  "spend": {
+    "total_usd": 3.90371214,
+    "calls": 5066,
+    "tuning_usd": 2.334657,
+    "price_source": "https://ai.google.dev/gemini-api/docs/pricing (fetched 2026-11-07)"
+  },
+  "cloud_run_estimate": {
+    "source": "https://cloud.google.com/run/pricing (fetched 2026-11-07, request-based billing, Tier 1)",
+    "price": {
+      "vcpu_second": 2.4e-05,
+      "gib_second": 2.5e-06,
+      "per_million_requests": 0.4
+    },
+    "vcpu": 2,
+    "gib": 2,
+    "billed_seconds_per_decision": 0.16827881599601824,
+    "usd_per_decision": 9.318777247788967e-06
+  },
+  "data": {
+    "train_official": 10003,
+    "test_official": 3080,
+    "train_fit": 8002,
+    "calibration": 2001,
+    "heldout": 3080,
+    "api_subsample": 1000
+  }
+}

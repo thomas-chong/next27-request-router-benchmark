@@ -1,0 +1,36 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: next27-bench-cpu
+  labels:
+    purpose: next27-bench
+spec:
+  template:
+    metadata:
+      labels:
+        purpose: next27-bench
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/startup-cpu-boost: "false"
+    spec:
+      containerConcurrency: 1
+      timeoutSeconds: 60
+      containers:
+        - image: us-central1-docker.pkg.dev/YOUR_PROJECT_ID/next27-bench/next27-bench-cpu:v1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: TORCH_THREADS
+              value: "4"
+          resources:
+            limits:
+              cpu: "4"
+              memory: 16Gi
+          startupProbe:
+            httpGet:
+              path: /healthz
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60

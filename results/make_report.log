@@ -1,0 +1,52 @@
+make eval fallback
+make[1]: Entering directory '.'
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python api_eval.py flash_lite_zero --workers 4
+flash_lite_zero: 1000 cached, 0 new -> ./results/api/flash_lite_zero.jsonl
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python api_eval.py flash_lite_few --workers 4
+flash_lite_few: 1000 cached, 0 new -> ./results/api/flash_lite_few.jsonl
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python api_eval.py flash_zero --workers 4
+flash_zero: 1000 cached, 0 new -> ./results/api/flash_zero.jsonl
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python api_eval.py gemma_hosted_zero --workers 2
+gemma_hosted_zero: 1000 cached, 0 new -> ./results/api/gemma_hosted_zero.jsonl
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python api_eval.py flash_lite_zero --ids ../results/abstained_ids.csv --out ../results/api/fallback_heldout.jsonl --workers 4
+flash_lite_zero: 0 cached, 55 new -> ../results/api/fallback_heldout.jsonl
+make[1]: Leaving directory '.'
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python report.py
+Same 1000 held-out requests (stratified subsample of the BANKING77 test split) for every row.
+
+| System | Accuracy | Macro-F1 | p50 latency | p95 latency | Cost / 1,000 decisions |
+|---|---:|---:|---:|---:|---:|
+| Gemma decision model (EmbeddingGemma-300m + head), CPU, no abstain | 0.978 | 0.980 | 168 ms | 242 ms | $0.0093 (est.) |
+| Gemma decision model + abstain (conf < 0.65) -> Gemini 3.5 Flash-Lite | 0.978 | 0.979 | 168 ms | 242 ms | $0.0124 (est.) |
+| Gemini 3.5 Flash-Lite, zero-shot | 0.880 | 0.884 | 694 ms | 822 ms | $0.1716 |
+| Gemini 3.5 Flash-Lite, few-shot (50 examples) | 0.912 | 0.918 | 710 ms | 848 ms | $0.6051 |
+| Gemini 3.8 Flash, zero-shot | 0.907 | 0.918 | 2247 ms | 4221 ms | $0.6460 |
+| Gemma 4 26B A4B (hosted, Gemini API), zero-shot | 0.871 | 0.885 | 938 ms | 1136 ms | $0.0000 (free tier) |
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python select_demo.py
+[
+  {
+    "row_id": 557,
+    "text": "Since my pin is blocked, would you help me unblock it?",
+    "true_queue": "card_faults"
+  },
+  {
+    "row_id": 2198,
+    "text": "i tried to make a transfer to a beneficiary and it didn't go through",
+    "true_queue": "transfers"
+  },
+  {
+    "row_id": 1204,
+    "text": "what do i do if my verification failed",
+    "true_queue": "identity_verification"
+  },
+  {
+    "row_id": 1646,
+    "text": "I've lost track of my phone or someone stole it.",
+    "true_queue": "fraud_security"
+  },
+  {
+    "row_id": 2014,
+    "text": "What information do you need to verify my Source of Funds?",
+    "true_queue": "identity_verification"
+  }
+]

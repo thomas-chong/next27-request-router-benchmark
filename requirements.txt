@@ -1,0 +1,11 @@
+# torch CPU wheel: pip install --index-url https://download.pytorch.org/whl/cpu torch
+torch==2.15.0
+sentence-transformers==6.2.0
+transformers==5.22.2
+scikit-learn==1.9.1
+pandas==3.1.1
+numpy==2.5.4
+scipy==1.18.1
+matplotlib==3.11.2
+requests==2.34.2
+pyarrow==26.0.1

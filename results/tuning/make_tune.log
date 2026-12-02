@@ -1,0 +1,31 @@
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python tune_flash_lite.py prepare
+{"train_examples": 7997, "validation_examples": 2000, "train_tokens_per_epoch": 804169, "epochs": 2, "tuning_usd": 4.825, "inference_1000_rows_usd": 0.0993, "spend_so_far_usd": 1.4936, "within_gate": true}
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python tune_flash_lite.py launch
+Creating gs://YOUR_PROJECT_ID-t1-tuning/...
+Copying file://./results/tuning/train.jsonl to gs://YOUR_PROJECT_ID-t1-tuning/t1/train.jsonl
+  
+...
+Copying file://./results/tuning/validation.jsonl to gs://YOUR_PROJECT_ID-t1-tuning/t1/validation.jsonl
+  
+..
+created projects/PROJECT_NUMBER/locations/us/tuningJobs/3732992609392525312
+17:15:39 JOB_STATE_PENDING
+17:17:40 JOB_STATE_RUNNING
+17:19:41 JOB_STATE_RUNNING
+17:21:42 JOB_STATE_RUNNING
+17:23:43 JOB_STATE_RUNNING
+17:25:44 JOB_STATE_RUNNING
+17:27:45 JOB_STATE_RUNNING
+17:29:46 JOB_STATE_RUNNING
+17:31:47 JOB_STATE_RUNNING
+17:33:47 JOB_STATE_RUNNING
+17:35:48 JOB_STATE_RUNNING
+17:37:49 JOB_STATE_RUNNING
+17:39:50 JOB_STATE_RUNNING
+17:41:51 JOB_STATE_RUNNING
+17:43:52 JOB_STATE_RUNNING
+17:45:54 JOB_STATE_RUNNING
+17:47:54 JOB_STATE_RUNNING
+17:49:55 JOB_STATE_RUNNING
+17:51:56 JOB_STATE_SUCCEEDED
+{"endpoint": "projects/PROJECT_NUMBER/locations/us/endpoints/7989702398304059392", "billable_tokens": 778219, "usd_est": 2.334657}

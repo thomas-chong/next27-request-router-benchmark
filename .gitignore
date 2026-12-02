@@ -1,0 +1,5 @@
+data/raw/
+data/*.npy
+.venv/
+models/*.pkl
+__pycache__/

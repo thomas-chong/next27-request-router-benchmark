@@ -1,0 +1,49 @@
+mkdir -p results/recording
+script -q -c "cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python live_demo.py" --log-timing results/recording/live_demo.timing results/recording/live_demo.typescript
+==============================================================================
+One decision, typed: which team owns this customer request?
+Contract: {"queue": <one of 10 teams>, "confidence": 0..1, "abstain": bool}
+Decision model: EmbeddingGemma-300m + trained head, on CPU. Fallback: gemini-3.5-flash-lite
+==============================================================================
+
+Abstain threshold (set on the calibration split): confidence < 0.65
+
+[1/5] Customer: "Since my pin is blocked, would you help me unblock it?"
+  Gemma decision (156 ms, CPU): {"queue": "card_faults", "confidence": 1.0, "abstain": false}
+  Routed to: card_faults   (dataset label: card_faults)
+
+[2/5] Customer: "i tried to make a transfer to a beneficiary and it didn't go through"
+  Gemma decision (139 ms, CPU): {"queue": "transfers", "confidence": 1.0, "abstain": false}
+  Routed to: transfers   (dataset label: transfers)
+
+[3/5] Customer: "what do i do if my verification failed"
+  Gemma decision (171 ms, CPU): {"queue": "top_ups", "confidence": 0.5656, "abstain": true}
+  -> not sure (confidence 0.57 < 0.65); asking gemini-3.5-flash-lite ...
+  Gemini decision (838 ms, API): queue=identity_verification confidence=0.99
+  Routed to: identity_verification   (dataset label: identity_verification)
+
+[4/5] Customer: "I've lost track of my phone or someone stole it."
+  Gemma decision (179 ms, CPU): {"queue": "fraud_security", "confidence": 1.0, "abstain": false}
+  Routed to: fraud_security   (dataset label: fraud_security)
+
+[5/5] Customer: "What information do you need to verify my Source of Funds?"
+  Gemma decision (188 ms, CPU): {"queue": "identity_verification", "confidence": 1.0, "abstain": false}
+  Routed to: identity_verification   (dataset label: identity_verification)
+
+==============================================================================
+Measured on held-out requests (precomputed: results/metrics.json, numbers.md)
+==============================================================================
+Same 1000 held-out requests (stratified subsample of the BANKING77 test split) for every row.
+
+| System | Accuracy | Macro-F1 | p50 latency | p95 latency | Cost / 1,000 decisions |
+|---|---:|---:|---:|---:|---:|
+| Gemma decision model (EmbeddingGemma-300m + head), CPU, no abstain | 0.978 | 0.980 | 168 ms | 242 ms | $0.0093 (est.) |
+| Gemma decision model + abstain (conf < 0.65) -> Gemini 3.5 Flash-Lite | 0.978 | 0.979 | 168 ms | 242 ms | $0.0124 (est.) |
+| Gemini 3.5 Flash-Lite, zero-shot | 0.880 | 0.884 | 694 ms | 822 ms | $0.1716 |
+| Gemini 3.5 Flash-Lite, few-shot (50 examples) | 0.912 | 0.918 | 710 ms | 848 ms | $0.6051 |
+| Gemini 3.8 Flash, zero-shot | 0.907 | 0.918 | 2247 ms | 4221 ms | $0.6460 |
+| Gemma 4 26B A4B (hosted, Gemini API), zero-shot | 0.871 | 0.885 | 938 ms | 1136 ms | $0.0000 (free tier) |
+
+Full held-out (n=3080): Gemma answers 98.2% itself, accuracy on those 0.982; with Gemini fallback overall 0.974.
+Calibration error (ECE): 0.008 calibrated vs 0.005 uncalibrated.
+Gemma cost is an ESTIMATE (Cloud Run CPU list price x measured CPU latency); API costs are measured tokens.

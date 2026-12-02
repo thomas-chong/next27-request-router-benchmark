@@ -1,0 +1,36 @@
+# Cloud Run service definition (Knative). NOT deployed. Deploy only with approval:
+#   gcloud run services replace deploy/service.yaml --region=asia-east2
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: request-router-gemma
+  labels:
+    demo: next27-t1
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"     # set to "1" to keep one warm instance for a live demo
+        autoscaling.knative.dev/maxScale: "5"
+        run.googleapis.com/cpu-throttling: "true"  # request-based billing (the basis of the cost ESTIMATE)
+        run.googleapis.com/startup-cpu-boost: "true"
+    spec:
+      containerConcurrency: 1                       # matches the concurrency-1 cost ESTIMATE
+      timeoutSeconds: 30
+      containers:
+        - image: REGION-docker.pkg.dev/PROJECT_ID/demos/request-router-gemma:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: TORCH_THREADS
+              value: "2"
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /healthz
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12

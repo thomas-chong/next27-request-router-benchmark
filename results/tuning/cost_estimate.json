@@ -1,0 +1,31 @@
+{
+  "base_model": "gemini-3.5-flash-lite",
+  "location": "us",
+  "epochs": 2,
+  "train_examples": 7997,
+  "validation_examples": 2000,
+  "train_tokens_per_epoch": 804169,
+  "billable_training_tokens": 1608338,
+  "token_count_method": "Gemini API countTokens on the exact JSONL contents (user + model turns), 100 per call",
+  "usd_per_1m_training_tokens": 3.0,
+  "tuning_usd": 4.825,
+  "inference_usd_per_1m": {
+    "input": 0.495,
+    "output": 4.125
+  },
+  "inference_1000_rows_usd": 0.0993,
+  "inference_assumption": "mean tokens of a training example as input (upper bound: includes the answer) + 12 output tokens, tuned endpoint price = 1.5 x base non-global",
+  "total_estimate_usd": 4.9243,
+  "spend_so_far_usd": 1.4936,
+  "spend_so_far_note": "results/spend.jsonl (T1) + T2 0.0587",
+  "gate_usd": 20.0,
+  "within_gate": true,
+  "leakage_check": {
+    "heldout_texts": 3080,
+    "train_dups_of_heldout_removed": 5,
+    "calib_dups_of_heldout_removed": 1,
+    "heldout_prompts_found_in_tuning_files": 0
+  },
+  "price_source": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing (fetched 2026-11-08, Model Tuning + Gemini 3.5 Flash-Lite standard)",
+  "ts": "2026-11-08T22:15:33Z"
+}

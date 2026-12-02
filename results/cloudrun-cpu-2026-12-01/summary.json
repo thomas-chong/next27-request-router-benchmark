@@ -1,0 +1,51 @@
+{
+  "complete": true,
+  "host": "next27-bench-cpu-REDACTED-uc.a.run.app",
+  "expected_device": "cpu",
+  "matched_rows": 1000,
+  "warmups": 5,
+  "wall_limit_s": 600,
+  "heldout_sha256": "9abf0d2f9f59993986837ea95a35de60c991f83c82180eb6b9007629b811c87c",
+  "baseline_sha256": "7c3b4111433c7152a721960932f382afae8f2282797f37f910b8a9f8a1893e4b",
+  "warm_completed": 1000,
+  "encoder": "google/embeddinggemma-300m",
+  "encoder_revision": "57c266a740f537b4dc058e1b0cda161fd15afa75",
+  "head_sha256": "788863ceb6c3b8b6e9b0e51ccadabc4ba6c34d62829dae87628a45f9128b309a",
+  "cold_first_request": {
+    "phase": "cold",
+    "row_id": 0,
+    "gold_queue": "card_issuing",
+    "device": "cpu",
+    "accelerator": null,
+    "torch_version": "2.14.1+cpu",
+    "cuda_version": null,
+    "threads": 4,
+    "instance": "e6ed0efa89524567a8b2b32266e46c27",
+    "revision": "next27-bench-cpu-00001-skn",
+    "startup_ms": 47166.485,
+    "request_index": 1,
+    "queue": "fraud_security",
+    "confidence": 0.5328,
+    "abstain": true,
+    "latency_ms": 8831.021,
+    "e2e_ms": 8987.101475708187,
+    "baseline_queue": "fraud_security",
+    "baseline_abstain": true,
+    "baseline_confidence": 0.532769
+  },
+  "warm_e2e_ms": {
+    "p50": 238.41114644892514,
+    "p95": 328.2719277776778
+  },
+  "warm_compute_ms": {
+    "p50": 182.42849999999999,
+    "p95": 267.832
+  },
+  "accuracy": 0.978,
+  "coverage": 0.985,
+  "retained_accuracy": 0.983756345177665,
+  "baseline_queue_mismatches": 0,
+  "baseline_abstain_mismatches": 0,
+  "baseline_max_absolute_confidence_delta": 5.2000000000052005e-05,
+  "wall_elapsed_s": 252.62208673683926
+}

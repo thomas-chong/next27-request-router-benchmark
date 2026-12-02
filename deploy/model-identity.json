@@ -1,0 +1,5 @@
+{
+  "encoder": "google/embeddinggemma-300m",
+  "encoder_revision": "57c266a740f537b4dc058e1b0cda161fd15afa75",
+  "head_sha256": "788863ceb6c3b8b6e9b0e51ccadabc4ba6c34d62829dae87628a45f9128b309a"
+}

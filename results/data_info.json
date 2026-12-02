@@ -1,0 +1,46 @@
+{
+  "source": {
+    "train": {
+      "url": "https://huggingface.co/datasets/PolyAI/banking77/resolve/1846984189f2bc0ac51c6fc3a600fa9e1714e0c6/data/train-00000-of-00001.parquet",
+      "bytes": 293553,
+      "sha256": "8dc89b87a188509c42cce5a086e8f7c1ff4a225bdd9ae3f23e6cdfa5806e363a"
+    },
+    "test": {
+      "url": "https://huggingface.co/datasets/PolyAI/banking77/resolve/1846984189f2bc0ac51c6fc3a600fa9e1714e0c6/data/test-00000-of-00001.parquet",
+      "bytes": 92409,
+      "sha256": "1f40f777c33f0edfa6c530ff84fe2878db6490838c12d22d036f626948905341"
+    }
+  },
+  "rows": {
+    "train_official": 10003,
+    "test_official": 3080,
+    "train_fit": 8002,
+    "calibration": 2001,
+    "heldout": 3080,
+    "api_subsample": 1000
+  },
+  "queue_counts_heldout": {
+    "card_issuing": 480,
+    "card_faults": 360,
+    "fraud_security": 240,
+    "card_payments_refunds": 280,
+    "cash_atm": 200,
+    "transfers": 440,
+    "top_ups": 440,
+    "currency_exchange": 280,
+    "identity_verification": 200,
+    "account_profile": 160
+  },
+  "queue_counts_train_fit": {
+    "card_issuing": 1198,
+    "card_faults": 660,
+    "fraud_security": 639,
+    "card_payments_refunds": 943,
+    "cash_atm": 607,
+    "transfers": 1265,
+    "top_ups": 1131,
+    "currency_exchange": 749,
+    "identity_verification": 440,
+    "account_profile": 370
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "n": 300,
+  "torch_threads": 2,
+  "p50_s": 0.16827881599601824,
+  "p95_s": 0.24226925918046624,
+  "mean_s": 0.1754905990794456,
+  "machine": "gx10 (NVIDIA GB10) CPU only, CUDA_VISIBLE_DEVICES=''"
+}

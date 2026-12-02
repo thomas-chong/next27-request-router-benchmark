@@ -1,0 +1,27 @@
+[
+  {
+    "row_id": 557,
+    "text": "Since my pin is blocked, would you help me unblock it?",
+    "true_queue": "card_faults"
+  },
+  {
+    "row_id": 2198,
+    "text": "i tried to make a transfer to a beneficiary and it didn't go through",
+    "true_queue": "transfers"
+  },
+  {
+    "row_id": 1204,
+    "text": "what do i do if my verification failed",
+    "true_queue": "identity_verification"
+  },
+  {
+    "row_id": 1646,
+    "text": "I've lost track of my phone or someone stole it.",
+    "true_queue": "fraud_security"
+  },
+  {
+    "row_id": 2014,
+    "text": "What information do you need to verify my Source of Funds?",
+    "true_queue": "identity_verification"
+  }
+]

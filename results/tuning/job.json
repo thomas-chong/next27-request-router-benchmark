@@ -1,0 +1,199 @@
+{
+  "name": "projects/PROJECT_NUMBER/locations/us/tuningJobs/3732992609392525312",
+  "project": "YOUR_PROJECT_ID",
+  "bucket": "gs://YOUR_PROJECT_ID-t1-tuning",
+  "request": {
+    "baseModel": "gemini-3.5-flash-lite",
+    "supervisedTuningSpec": {
+      "trainingDatasetUri": "gs://YOUR_PROJECT_ID-t1-tuning/t1/train.jsonl",
+      "validationDatasetUri": "gs://YOUR_PROJECT_ID-t1-tuning/t1/validation.jsonl",
+      "hyperParameters": {
+        "epochCount": 2
+      }
+    },
+    "tunedModelDisplayName": "t1-banking77-queue-flash-lite"
+  },
+  "created": "2026-11-08T22:15:39Z",
+  "job": {
+    "name": "projects/PROJECT_NUMBER/locations/us/tuningJobs/3732992609392525312",
+    "tunedModelDisplayName": "t1-banking77-queue-flash-lite",
+    "baseModel": "gemini-3.5-flash-lite",
+    "supervisedTuningSpec": {
+      "trainingDatasetUri": "gs://YOUR_PROJECT_ID-t1-tuning/t1/train.jsonl",
+      "validationDatasetUri": "gs://YOUR_PROJECT_ID-t1-tuning/t1/validation.jsonl",
+      "hyperParameters": {
+        "epochCount": "2",
+        "learningRateMultiplier": 2,
+        "adapterSize": "ADAPTER_SIZE_FOUR"
+      }
+    },
+    "state": "JOB_STATE_SUCCEEDED",
+    "createTime": "2026-11-08T22:15:39.307734Z",
+    "startTime": "2026-11-08T22:17:00.008808Z",
+    "endTime": "2026-11-08T22:51:00.560574Z",
+    "updateTime": "2026-11-08T22:51:00.560574Z",
+    "tunedModel": {
+      "model": "projects/PROJECT_NUMBER/locations/us/models/6609102821910380544@1",
+      "endpoint": "projects/PROJECT_NUMBER/locations/us/endpoints/7989702398304059392",
+      "checkpoints": [
+        {
+          "checkpointId": "1",
+          "epoch": "2",
+          "step": "136",
+          "endpoint": "projects/PROJECT_NUMBER/locations/us/endpoints/4058059923609616384"
+        },
+        {
+          "checkpointId": "2",
+          "epoch": "2",
+          "step": "271",
+          "endpoint": "projects/PROJECT_NUMBER/locations/us/endpoints/7989702398304059392"
+        }
+      ]
+    },
+    "tuningDataStats": {
+      "supervisedTuningDataStats": {
+        "tuningDatasetExampleCount": "7997",
+        "userInputTokenDistribution": {
+          "sum": "712746",
+          "min": 78,
+          "max": 171,
+          "mean": 89.12667250218833,
+          "median": 86,
+          "p5": 81,
+          "p95": 110,
+          "buckets": [
+            {
+              "count": 6653,
+              "left": 78,
+              "right": 93
+            },
+            {
+              "count": 941,
+              "left": 94,
+              "right": 109
+            },
+            {
+              "count": 316,
+              "left": 110,
+              "right": 124
+            },
+            {
+              "count": 69,
+              "left": 125,
+              "right": 140
+            },
+            {
+              "count": 16,
+              "left": 141,
+              "right": 156
+            },
+            {
+              "count": 2,
+              "left": 157,
+              "right": 171
+            }
+          ]
+        },
+        "userOutputTokenDistribution": {
+          "sum": "65473",
+          "min": 6,
+          "max": 11,
+          "mean": 8.187195198199325,
+          "median": 8,
+          "p5": 6,
+          "p95": 11,
+          "buckets": [
+            {
+              "count": 1265,
+              "left": 6,
+              "right": 6
+            },
+            {
+              "count": 4591,
+              "left": 8,
+              "right": 8
+            },
+            {
+              "count": 1198,
+              "left": 9,
+              "right": 9
+            },
+            {
+              "count": 943,
+              "left": 11,
+              "right": 11
+            }
+          ]
+        },
+        "userMessagePerExampleDistribution": {
+          "sum": "15994",
+          "min": 2,
+          "max": 2,
+          "mean": 2,
+          "median": 2,
+          "p5": 2,
+          "p95": 2,
+          "buckets": [
+            {
+              "count": 7997,
+              "left": 2,
+              "right": 2
+            }
+          ]
+        },
+        "userDatasetExamples": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Route this customer request at a digital bank to the team that owns it. Teams: card_issuing, card_faults, fraud_security, card_payments_refunds, cash_atm, transfers, top_ups, currency_exchange, identity_verification, account_profile.\nRequest: \"top up for my american express card is not working\"\nReply as JSON: {\"queue\": <team>}."
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"queue\": \"card_faults\"}"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Route this customer request at a digital bank to the team that owns it. Teams: card_issuing, card_faults, fraud_security, card_payments_refunds, cash_atm, transfers, top_ups, currency_exchange, identity_verification, account_profile.\nRequest: \"I have a card payment I didn't make\"\nReply as JSON: {\"queue\": <team>}."
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"queue\": \"fraud_security\"}"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Route this customer request at a digital bank to the team that owns it. Teams: card_issuing, card_faults, fraud_security, card_payments_refunds, cash_atm, transfers, top_ups, currency_exchange, identity_verification, account_profile.\nRequest: \"What are my bank details so I can do a transfer?\"\nReply as JSON: {\"queue\": <team>}."
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"queue\": \"transfers\"}"
+              }
+            ]
+          }
+        ],
+        "totalBillableTokenCount": "778219"
+      }
+    },
+    "gcsMetricsUri": "gs://genai-tuning-job-e8bef9d1-9188-4ea4-83cb-70d64a572991/metrics.json"
+  }
+}

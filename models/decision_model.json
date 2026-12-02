@@ -1,0 +1,17 @@
+{
+  "embed_model": "google/embeddinggemma-300m",
+  "temperature": 0.9186493514602073,
+  "threshold": 0.65,
+  "queues": [
+    "card_issuing",
+    "card_faults",
+    "fraud_security",
+    "card_payments_refunds",
+    "cash_atm",
+    "transfers",
+    "top_ups",
+    "currency_exchange",
+    "identity_verification",
+    "account_profile"
+  ]
+}

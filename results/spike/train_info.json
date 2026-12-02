@@ -1,0 +1,24 @@
+{
+  "cv_accuracy_by_C": {
+    "1": 0.924,
+    "4": 0.9486666666666667,
+    "16": 0.9586666666666667,
+    "64": 0.9586666666666667
+  },
+  "C": 16,
+  "temperature": 0.4073887703495593,
+  "threshold": 0.61,
+  "target_calib_accuracy": 0.99,
+  "calib_accuracy_all": 0.988,
+  "calib_coverage_at_threshold": 0.992,
+  "embedding_seconds": {
+    "train": 0.0,
+    "calib": 0.0,
+    "heldout": 0.0
+  },
+  "rows": {
+    "train": 1500,
+    "calib": 500,
+    "heldout": 500
+  }
+}

@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "./src/api_eval.py", line 100, in <module>
+    main()
+  File "./src/api_eval.py", line 95, in main
+    list(ex.map(work, todo.itertuples()))
+  File "~/.local/share/uv/python/cpython-3.12.13-linux-aarch64-gnu/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.12.13-linux-aarch64-gnu/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.12.13-linux-aarch64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.12.13-linux-aarch64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "~/.local/share/uv/python/cpython-3.12.13-linux-aarch64-gnu/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./src/api_eval.py", line 90, in work
+    **classify(model, r.text, few, purpose=args.run)}
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./src/api_eval.py", line 54, in classify
+    out, usage, lat = generate_json(model, build_prompt(text, few), SCHEMA, purpose, thinking=THINKING[model])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./src/gemini_client.py", line 81, in generate_json
+    raise RuntimeError(f"{model}: retries exhausted (last HTTP {r.status_code})")
+RuntimeError: gemma-4-26b-a4b-it: retries exhausted (last HTTP 429)

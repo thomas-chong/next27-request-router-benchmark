@@ -1,0 +1,5 @@
+{"row_id": 118, "true_queue": "currency_exchange", "model": "gemini-3.5-flash-lite", "run": "flash_lite_zero", "pred_queue": "currency_exchange", "confidence": 0.95, "latency_s": 0.7597, "input_tokens": 388, "output_tokens": 23}
+{"row_id": 1106, "true_queue": "fraud_security", "model": "gemini-3.5-flash-lite", "run": "flash_lite_zero", "pred_queue": "fraud_security", "confidence": 0.95, "latency_s": 0.7777, "input_tokens": 391, "output_tokens": 17}
+{"row_id": 1244, "true_queue": "card_issuing", "model": "gemini-3.5-flash-lite", "run": "flash_lite_zero", "pred_queue": "card_faults", "confidence": 0.95, "latency_s": 0.7482, "input_tokens": 393, "output_tokens": 24}
+{"row_id": 1953, "true_queue": "card_faults", "model": "gemini-3.5-flash-lite", "run": "flash_lite_zero", "pred_queue": "card_faults", "confidence": 0.95, "latency_s": 0.7798, "input_tokens": 394, "output_tokens": 24}
+{"row_id": 2172, "true_queue": "transfers", "model": "gemini-3.5-flash-lite", "run": "flash_lite_zero", "pred_queue": "account_profile", "confidence": 0.65, "latency_s": 0.7086, "input_tokens": 393, "output_tokens": 17}

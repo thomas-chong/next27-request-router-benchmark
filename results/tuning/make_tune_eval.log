@@ -1,0 +1,2 @@
+cd src && CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python tune_flash_lite.py eval --workers 4
+flash_lite_tuned: 0 cached, 1000 new -> ./results/api/flash_lite_tuned.jsonl

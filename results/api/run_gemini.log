@@ -1,0 +1,3 @@
+flash_lite_zero: 5 cached, 995 new -> ./results/api/flash_lite_zero.jsonl
+flash_lite_few: 0 cached, 1000 new -> ./results/api/flash_lite_few.jsonl
+flash_zero: 5 cached, 995 new -> ./results/api/flash_zero.jsonl

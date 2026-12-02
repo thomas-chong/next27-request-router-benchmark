@@ -1,0 +1,11 @@
+{
+  "region": "us-central1",
+  "vcpu": 4,
+  "gib": 16,
+  "billing_mode": "instance-based",
+  "list_usd_per_instance_second_approx": "0.000104",
+  "operator_estimated_run_usd_rounded": "0.06",
+  "source": "Operator-supplied Cloud Run list-rate and rounded CPU run estimates, 2026-12-01; neither comes from Cloud Billing.",
+  "scope": "The observed workload estimate uses summary.json wall_elapsed_s only; exact instance lifecycle and billed cost were not verified. The rounded operator run estimate is separate and is not added to the workload estimate.",
+  "l4_status": "Operator reported that the L4 deployment failed for lack of quota; no service or live benchmark resulted. L4 remains desk-only."
+}
