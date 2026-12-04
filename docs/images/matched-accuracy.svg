@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 354" role="img" aria-labelledby="title desc">
+  <title id="title">Measured routing accuracy on matched held-out requests</title>
+  <desc id="desc">On the same 1,000 BANKING77 requests, the custom router scored 97.8 percent before abstention; Gemini Decision 1 scored 90.0 percent zero-shot. The custom classifier trained on labeled requests, while the managed system got queue descriptions and no training examples. Axis from 0 to 100 percent.</desc>
+  <style>
+    svg { font-family:system-ui, sans-serif; --surface:#ffffff; --ink:#17253b; --muted:#475b73; --border:#c9d2de; --grid:#e5e9ee; --axis:#a8b3bf; --owned:#257de0; --managed:#eb6b28; }
+    @media (prefers-color-scheme: dark) { svg { --surface:#191919; --ink:#eff4fb; --muted:#b7c6d9; --border:#444f60; --grid:#333943; --axis:#6d7989; --owned:#338ced; --managed:#e76624; } }
+    .eyebrow { fill:var(--muted); font-size:14px; font-weight:700; letter-spacing:1.5px; }
+    .heading { fill:var(--ink); font-size:28px; font-weight:700; }
+    .note, .ticks { fill:var(--muted); font-size:16px; }
+    .label { fill:var(--ink); font-size:18px; font-weight:650; }
+    .value { fill:var(--ink); font-size:23px; font-weight:750; }
+    .owned { fill:var(--owned); }
+    .managed { fill:var(--managed); }
+    .texture-ink { stroke:var(--surface); }
+    @media print, (forced-colors: active) { .managed { fill:url(#hatch); } }
+  </style>
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="var(--managed)"/>
+      <path d="M0 0v6" class="texture-ink" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="354" rx="12" fill="var(--surface)"/>
+  <rect x=".5" y=".5" width="799" height="353" rx="12" fill="none" stroke="var(--border)"/>
+  <text x="24" y="34" class="eyebrow">MEASURED · MATCHED BENCHMARK</text>
+  <text x="24" y="68" class="heading">Routing accuracy</text>
+  <text x="24" y="96" class="note">Same 1,000 held-out BANKING77 requests</text>
+
+  <path d="M188 112v140m164-140v140m164-140v140m164-140v140" stroke="var(--grid)"/>
+  <path d="M24 112v140h656" fill="none" stroke="var(--axis)"/>
+  <g>
+    <title>Custom router: 97.8% correct, before abstention</title>
+    <rect x="35" y="119" width="12" height="12" rx="3" class="owned"/>
+    <text x="55" y="131" class="label">Custom router · before abstention</text>
+    <path class="owned" d="M24 142H661.568a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H24Z"/>
+    <text x="678" y="159" class="value">97.8%</text>
+  </g>
+  <g>
+    <title>Gemini Decision 1: 90.0% correct, zero-shot</title>
+    <rect x="35" y="188" width="12" height="12" rx="3" class="managed"/>
+    <text x="55" y="200" class="label">Gemini Decision 1 · zero-shot</text>
+    <path class="managed" d="M24 211H610.4a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H24Z"/>
+    <text x="627" y="228" class="value">90.0%</text>
+  </g>
+  <g class="ticks" text-anchor="middle">
+    <text x="24" y="277" text-anchor="start">0%</text>
+    <text x="188" y="277">25%</text>
+    <text x="352" y="277">50%</text>
+    <text x="516" y="277">75%</text>
+    <text x="680" y="277">100%</text>
+  </g>
+  <path d="M24 293h752" stroke="var(--border)"/>
+  <text x="24" y="319" class="note">Custom: trained on labeled examples. Managed: queue descriptions, no examples.</text>
+  <text x="24" y="341" class="note">Short public banking queries; not a production accuracy estimate.</text>
+</svg>
