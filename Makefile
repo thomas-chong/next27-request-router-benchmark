@@ -64,6 +64,7 @@ tune-undeploy:
 verify:
 	python3 -S -B src/verify_claims.py
 	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -S -B -m unittest discover -s src -p test_verify_claims.py
+	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -S -B -m unittest discover -s deploy -p 'test_*.py'
 
 # Runtime fixture tests use the explicitly bootstrapped local scientific dependencies.
 verify-runtime:

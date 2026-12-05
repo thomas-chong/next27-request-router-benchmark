@@ -1,5 +1,4 @@
 """Export only validated warm benchmark evidence from a completed local run (offline)."""
-import argparse
 import json
 from pathlib import Path
 
@@ -17,7 +16,7 @@ def sanitize(source):
         raise bench.BenchmarkError("Expected completed pinned review-policy run")
     warmups = summary.get("warmups")
     expected = summary.get("expected_device")
-    if type(warmups) is not int or not 1 <= warmups <= 20 or expected not in ("cpu", "l4"):
+    if type(warmups) is not int or not 1 <= warmups <= 20 or expected != 'cpu':
         raise bench.BenchmarkError("Invalid benchmark parameters")
     workload, queues = bench.load_workload()
     samples = [("warmup", row) for row in workload[:warmups]] + [("warm", row) for row in workload]
@@ -54,7 +53,7 @@ def sanitize(source):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = bench.SafeArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True, help="New directory for sanitized JSON files")
     args = parser.parse_args()

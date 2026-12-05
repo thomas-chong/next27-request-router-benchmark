@@ -31,6 +31,13 @@ class BenchmarkError(Exception):
     pass
 
 
+class SafeArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse normally echoes invalid/extra argv values; a pasted credential
+        # or private origin must never appear in diagnostics.
+        self.exit(2, 'Invalid command arguments; use --help.\n')
+
+
 def run_host(url, require_review_policy=False):
     match = (REVIEW_URL if require_review_policy else URL).fullmatch(url)
     if not match or len(match[1].split('.')[0]) > 63:
@@ -128,6 +135,8 @@ def validate_reply(reply, expected, queues, index, instance, require_review_poli
                                       "instance", "revision", "startup_ms", "request_index", "queue",
                                       "confidence", "abstain", "latency_ms")}
     if require_review_policy:
+        if expected != 'cpu' or threads != 4:
+            raise BenchmarkError('Review-policy rehearsal requires CPU and four threads')
         status = "human_review_required" if abstain else "routed"
         final_queue = None if abstain else queue
         if reply.get("status") != status or "final_queue" not in reply or reply["final_queue"] != final_queue:
@@ -148,6 +157,8 @@ def replay(connection, token, expected, rows, queues, warmups, trace, summary, r
     measured = []
     trials = [("warmup", rows[:warmups]), ("warm", rows)]
     if require_review_policy:
+        if expected != 'cpu':
+            raise BenchmarkError('Review-policy rehearsal requires CPU')
         if len(rows) != N or len({row[0] for row in rows}) != N or not 1 <= warmups <= 20:
             raise BenchmarkError("Expected 1,000 distinct rows and 1–20 warmups")
         summary["require_review_policy"] = True
@@ -200,7 +211,7 @@ def expired(*_):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = SafeArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True, help="Exact rehearsal service origin from the deployer")
     parser.add_argument("--expect-device", choices=("cpu", "l4"), required=True)
     parser.add_argument("--out-dir", required=True, type=Path, help="New directory for requests.jsonl and summary.json")
@@ -211,6 +222,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.wall_seconds <= 3600 or not 1 <= args.warmups <= 20:
         parser.error("wall-seconds must be 1–3600 and warmups 1–20")
+    if args.require_review_policy and args.expect_device != 'cpu':
+        parser.error('Review-policy rehearsal requires CPU')
     os.umask(0o077)
     try:
         host = run_host(args.url, args.require_review_policy)
