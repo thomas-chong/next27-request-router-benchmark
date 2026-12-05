@@ -1,0 +1,33 @@
+{
+  "input_sha256": {
+    "data/train.csv": "98053f1aa9e66ed938a71c42f68768ef8e8c4358714670ac1ba5a6500ca9d830",
+    "data/calib.csv": "d012f9f8d60df24f53e30aa936bbc3d973b6bdc3e7355b375b937ba1221e2405",
+    "data/heldout.csv": "9abf0d2f9f59993986837ea95a35de60c991f83c82180eb6b9007629b811c87c",
+    "src/config.py": "b923bfc5fd0417b951ee52c95fe35a65e4f544be3fc83a06426170505a87a193",
+    "src/train.py": "113a51cf823ab0d2f6320ca17a416eeb20fd43acf79c473098aab3a852b8c942",
+    "src/decision_model.py": "eaafa3be73b27bee243fd7fe138dd177009a85f026da1a0955a66c31fb0b3834",
+    "requirements.txt": "88e315560a1ccf615896d6bc5d0feee8e4f568dc38a17b13d66632afdb99f393",
+    "deploy/model-identity.json": "97d6a0d70781c1900141edc7b98971f65601799426a5dc04ecdbb20ad32bdab7",
+    "deploy/encoder.sha256": "e619e3a2dc71409b56df05d2475d44eb4a24a651c56d21b116021c48ac4d973d",
+    "results/predictions_gemma.csv": "7c3b4111433c7152a721960932f382afae8f2282797f37f910b8a9f8a1893e4b"
+  },
+  "output_sha256": {
+    "predictions_gemma.csv": "7c3b4111433c7152a721960932f382afae8f2282797f37f910b8a9f8a1893e4b",
+    "abstained_ids.csv": "9b9a904072451e56d265825e5aa85cc1c7de571422647209680df073306464e0",
+    "train_info.json": "6a8a382a723305ae1ba4f50657b2745bca2651beb2586abd56a159e5fa40f108",
+    "comparison.json": "f1adea9ee0c7a19f57775656c198c6b10c93e4c6e9aa98609c2b0caebced2f28"
+  },
+  "encoder_revision": "57c266a740f537b4dc058e1b0cda161fd15afa75",
+  "python": "3.12.13 (main, Jul 18 2026, 17:01:14) [Clang 22.1.3 ]",
+  "packages": {
+    "torch": "2.15.0+cpu",
+    "sentence-transformers": "6.2.0",
+    "transformers": "5.22.2",
+    "huggingface-hub": "2.4.0",
+    "tokenizers": "0.23.3",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "pandas": "3.1.1"
+  }
+}

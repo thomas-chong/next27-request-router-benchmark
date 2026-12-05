@@ -32,6 +32,29 @@ def ece(confidence, correct):
     return sum(abs(sum(bucket)) for bucket in bins) / len(confidence)
 
 
+REPRODUCTION_RECEIPT = 'results/reproduction-2026-12-05'
+
+
+def verify_reproduction(root):
+    # The dated receipt is from a real fresh CPU retraining run. Its prediction
+    # and abstention CSVs were identical to the frozen files, so the repo stores
+    # only the receipt rather than duplicate copies of those two CSVs.
+    from reproduce_predictions import INPUTS, HISTORICAL, OUTPUTS
+    path = root / REPRODUCTION_RECEIPT
+    manifest = json.loads((path / 'manifest.json').read_text())
+    comparison = json.loads((path / 'comparison.json').read_text())
+    require(set(manifest['input_sha256']) == {*INPUTS, HISTORICAL}, 'reproduction input set')
+    require(set(manifest['output_sha256']) == {*OUTPUTS, 'comparison.json'}, 'reproduction output set')
+    for name in (*INPUTS, HISTORICAL):
+        require(hashlib.sha256((root / name).read_bytes()).hexdigest() == manifest['input_sha256'][name], 'reproduction input digest')
+    for name in (*OUTPUTS, 'comparison.json'):
+        artifact = root / 'results' / name if name in ('predictions_gemma.csv', 'abstained_ids.csv') else path / name
+        require(hashlib.sha256(artifact.read_bytes()).hexdigest() == manifest['output_sha256'][name], 'reproduction output digest')
+    require(manifest['encoder_revision'] == json.loads((root / 'deploy/model-identity.json').read_text())['encoder_revision'], 'reproduction revision')
+    require(comparison == {'rows': 3080, 'mismatched_rows_by_field': {'pred_queue': 0, 'confidence': 0, 'abstain': 0}, 'max_absolute_confidence_delta': '0'}, 'reproduction parity')
+    return comparison
+
+
 def verify(root=ROOT):
     def rows(path):
         with (root / path).open() as f:
@@ -141,6 +164,8 @@ def verify(root=ROOT):
     require(round(window, 3) == Decimal('.026') and round(month, 2) == Decimal('273.31') and round(equality/1_000_000, 2) == Decimal('6.46'), 'Cloud Run cost calculation')
     print(f'Cloud Run 2026-12-01: 978/1000 correct, zero local queue/abstention mismatches; warm 182/268 ms compute, 238/328 ms e2e; ${window:.5f}/1000 list estimate (wall window from summary, not invoice)')
     print(f'Always-warm 4 vCPU/16 GiB: ${rate}/s x 730h = ${month:.2f}/month; price equality ~{equality/1_000_000:.2f}M/month before fixed/other costs; scale-to-zero removes idle instance spend but adds cold start.')
+    replay = verify_reproduction(root)
+    print(f'Fresh CPU retraining receipt: {replay["rows"]} rows, 0 queue/confidence/abstain differences; both prediction and abstention CSV hashes match frozen outputs (one environment).')
     print('PASS: checked-in submitted text measurements. Release date 2026-11-11 is documentation provenance, not a trace measurement; audio remains planned.')
 
 

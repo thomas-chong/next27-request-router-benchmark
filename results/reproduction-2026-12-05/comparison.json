@@ -1,0 +1,9 @@
+{
+  "rows": 3080,
+  "mismatched_rows_by_field": {
+    "pred_queue": 0,
+    "confidence": 0,
+    "abstain": 0
+  },
+  "max_absolute_confidence_delta": "0"
+}

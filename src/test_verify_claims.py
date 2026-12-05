@@ -15,6 +15,7 @@ class VerifyClaimsTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             verify()
         self.assertIn('PASS: checked-in submitted text measurements', output.getvalue())
+        self.assertIn('Fresh CPU retraining receipt: 3080 rows', output.getvalue())
 
     def test_rejects_duplicate_decision_row(self):
         with tempfile.TemporaryDirectory() as tmp:

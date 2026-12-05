@@ -1,0 +1,24 @@
+{
+  "cv_accuracy_by_C": {
+    "1": 0.9671327159817166,
+    "4": 0.9757557947685326,
+    "16": 0.9788801231180435,
+    "64": 0.9791301387176677
+  },
+  "C": 64,
+  "temperature": 0.9186493514602073,
+  "threshold": 0.65,
+  "target_calib_accuracy": 0.99,
+  "calib_accuracy_all": 0.9845077461269365,
+  "calib_coverage_at_threshold": 0.9875062468765617,
+  "embedding_seconds": {
+    "train": 147.75412013288587,
+    "calib": 40.286819285713136,
+    "heldout": 54.76382762007415
+  },
+  "rows": {
+    "train": 8002,
+    "calib": 2001,
+    "heldout": 3080
+  }
+}

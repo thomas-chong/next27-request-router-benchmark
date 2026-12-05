@@ -4,7 +4,7 @@ Compare a zero-label managed decision API with an owned EmbeddingGemma classifie
 
 *Proposed talk for Google Cloud Next '27 (not yet accepted).*
 
-**Local demo preview · recorded December 5 (not Cloud Run):** a confident public request routes to a team; an unsure one remains unassigned for human review. The comparison panel is precomputed.
+**Local demo preview · recorded December 5 (not Cloud Run):** a confident public request routes to a team; an unsure one remains unassigned for human review. The comparison panel is precomputed. Read the [actual terminal recording transcript](results/make_record.log).
 
 ![Actual local CPU presenter with a human-review-required decision and the recorded Cloud Run CPU comparison.](docs/images/local-demo.png)
 
@@ -46,7 +46,7 @@ make demo
 
 The web UI loads the locally trained head in its own process and shows routing, human review and a precomputed comparison panel. A fixture-only private Cloud Run presenter mode is implemented and tested offline; real hosted verification remains pending (see the [run guide](docs/benchmark.md#run-paths)).
 
-The demo trains a local classifier if the head is missing, and routes confident examples or leaves them for human review. Neither the verification nor the routing demo issues a paid model call. Managed API and prior Cloud Run timing figures are recomputed from pre-recorded evidence, not newly measured offline. `make verify` re-checks committed BANKING77 traces and arithmetic; list prices and model documentation are external inputs, not dataset measurements. A freshly trained head is not necessarily byte-identical to the historical head. To retrain and compare fresh predictions against the frozen ones without overwriting evidence, see `make reproduce-predictions` in the [run guide](docs/benchmark.md#run-paths).
+The demo trains a local classifier if the head is missing, and routes confident examples or leaves them for human review. Neither the verification nor the routing demo issues a paid model call. Managed API and prior Cloud Run timing figures are recomputed from pre-recorded evidence, not newly measured offline. `make verify` re-checks committed BANKING77 traces and arithmetic; list prices and model documentation are external inputs, not dataset measurements. A fresh CPU retraining on December 5 reproduced all 3,080 held-out predictions and the abstention CSV byte-for-byte in the recorded environment ([receipt](results/reproduction-2026-12-05/manifest.json), N1-23). This is not a guarantee across hardware or dependencies. To rerun and retain fresh predictions separately, use `make reproduce-predictions` in the [run guide](docs/benchmark.md#run-paths).
 
 ## What runs today / what is planned for April
 
