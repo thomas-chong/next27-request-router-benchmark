@@ -30,7 +30,7 @@ API_RUNS = {
 }
 # Tuned baseline: reported only once its eval cache exists (src/tune_flash_lite.py).
 if (RESULTS / "api" / "flash_lite_tuned.jsonl").exists():
-    API_RUNS["flash_lite_tuned"] = "Gemini 3.5 Flash-Lite, supervised fine-tuned on the train split (Vertex AI)"
+    API_RUNS["flash_lite_tuned"] = "Gemini 3.5 Flash-Lite, supervised fine-tuned on the train split (Gemini Enterprise Agent Platform)"
 
 
 def ece(conf, correct, bins=10):
@@ -200,7 +200,7 @@ def main(numbers_only=False):
                           "macro_f1": macro_f1(d["true_queue"], d["pred_queue"]),
                           "unparsed": int(d["pred_queue"].isna().sum())},
             "latency_p50_s": float(d["latency_s"].median()), "latency_p95_s": float(d["latency_s"].quantile(0.95)),
-            "latency_note": ("Vertex AI tuned endpoint (us multi-region)" if run == "flash_lite_tuned" else "Gemini API")
+            "latency_note": ("Gemini Enterprise Agent Platform tuned endpoint (us multi-region)" if run == "flash_lite_tuned" else "Gemini API")
                             + " from a local workstation (Hong Kong network), 4 concurrent workers (2 for hosted Gemma)",
             "cost_per_1k_usd": float(costs.mean() * 1000),
             "cost_kind": "MEASURED tokens x list price" + (" (free tier only; no paid tier exists)" if PRICES[model]["input"] == 0 else ""),
@@ -256,7 +256,7 @@ def main(numbers_only=False):
     prior_cfp_spend = sum((Decimal(str(row['usd'])) for row in spend), Decimal(0))
     known_cfp_spend = prior_cfp_spend + Decimal(managed["known_priced_input_usd"])
     hosted_cpu_dir = RESULTS / "cloudrun-cpu-2026-12-01"
-    hosted_cpu = None
+    hosted_cpu: dict[str, Any] | None = None
     if (hosted_cpu_dir / "summary.json").exists() and (hosted_cpu_dir / "cost-estimate.json").exists():
         run = json.loads((hosted_cpu_dir / "summary.json").read_text())
         if (run["complete"] and run["expected_device"] == "cpu"
@@ -344,6 +344,14 @@ def main(numbers_only=False):
              "",
              "| System | Accuracy | Macro-F1 | p50 latency | p95 latency | Cost / 1,000 decisions |",
              "|---|---:|---:|---:|---:|---:|"]
+    if hosted_cpu and hosted_cpu['summary']['warm_completed'] == len(sub_ids):
+        run = hosted_cpu['summary']
+        if run['baseline_queue_mismatches'] == 0:
+            e2e = run['warm_e2e_ms']
+            lines.append(f"| Gemma router on Cloud Run CPU (2026-12-01 rehearsal; no abstain scoring) | "
+                         f"{run['accuracy']:.3f} | {systems['gemma_local']['subsample']['macro_f1']:.3f} | "
+                         f"{e2e['p50']:.0f} ms | {e2e['p95']:.0f} ms | "
+                         f"${Decimal(hosted_cpu['workload_window_usd_per_1k']):.3f} (est., workload window) |")
     for k_ in order:
         s = systems[k_]
         cost = s["cost_per_1k_usd"]
@@ -352,7 +360,13 @@ def main(numbers_only=False):
         else:
             tag = " (est.)" if "ESTIMATE" in s["cost_kind"] else (" (free tier)" if "free tier" in s["cost_kind"] else "")
             timing = f"{s['latency_p50_s']*1000:.0f} ms | {s['latency_p95_s']*1000:.0f} ms"
-        label = s['label'] + ' (historical fallback experiment; not the live policy)' if k_ == 'cascade' else s['label']
+        label = s['label']
+        if k_ == 'cascade':
+            label += ' (historical fallback experiment; not the live policy)'
+        elif k_ == 'gemma_local':
+            label += ' (historical local proxy)'
+        else:
+            label += ' (November 2026 baseline)'
         lines.append(f"| {label} | {s['subsample']['accuracy']:.3f} | {s['subsample']['macro_f1']:.3f} | "
                      f"{timing} | ${cost:.4f}{tag} |")
     if managed["status"] == "Measured":
@@ -361,14 +375,18 @@ def main(numbers_only=False):
                      f"${managed['cost_per_1k_usd']:.7f} (input tokens × list price) |")
     else:
         lines.append(f"| Gemini Decision 1 ({managed['status']}) | — | — | — | — | — |")
+    if hosted_cpu and hosted_cpu['summary']['warm_completed'] == len(sub_ids) and hosted_cpu['summary']['baseline_queue_mismatches'] == 0:
+        compute = hosted_cpu['summary']['warm_compute_ms']
+        lines += ["", f"Hosted rehearsal latency is warm client end-to-end; server compute p50/p95 was {compute['p50']:.0f}/{compute['p95']:.0f} ms (N1-16). Macro-F1 follows from zero queue mismatches against the matched local baseline."]
     lines += ["", "Cascade end-to-end p50/p95 were not measured. Modeled cost uses the Cloud Run CPU estimate plus the full held-out "
               "abstain rate times the mean token-priced Flash-Lite call over all 1,000 zero-shot rows, not only abstentions.",
-              "", "The EmbeddingGemma row uses local latency and the historical request-based CPU cost model, not the hosted benchmark (see numbers.md). "
-              "Decision 1 latency is serial, client-observed HTTPS excluding pacing; no Vertex AI deployment was tested for Decision 1.",
+              "", "The historical local proxy uses local latency and request-based CPU pricing; the hosted estimate uses the observed workload window (N1-19), not the full lifecycle or an invoice. "
+              "Chat baselines are previous-generation runs from November 2026. "
+              "Decision 1 latency is serial, client-observed HTTPS excluding pacing; no Gemini Enterprise Agent Platform deployment was tested for Decision 1.",
               "", f"Decision 1 journal: {managed['attempted']}/{len(sub_ids)} attempted; {managed['errors']} recorded errors; "
               f"${managed['known_priced_input_usd']} known token-priced input, ${managed['outstanding_reserve_usd']} outstanding reserve. "
               f"Known router API spend: ${known_cfp_spend} (${prior_cfp_spend} in the local API ledger plus Decision 1 input). "
-              "The separate historical Cloud Run estimate is in numbers.md (N1-20). These are repo records, not a project-wide spend or Cloud Billing reconciliation."]
+              "The separate historical Cloud Run workload-window estimate is N1-19; run spend estimate is N1-20 in numbers.md. These are repo records, not a project-wide spend or Cloud Billing reconciliation."]
     if managed["requires_reconciliation"]:
         lines.append("The incomplete or mismatched journal may require additional reconciliation; do not interpret missing records as zero spend.")
     (RESULTS / "comparison.md").write_text("\n".join(lines) + "\n")
@@ -381,8 +399,9 @@ def write_numbers(m, n_full, n_sub):
     rows = [
         ("N1-1", "Calibration error (ECE, 10 bins) of the Gemma decision model on held-out, calibrated vs uncalibrated",
          f"{c['ece_calibrated']:.3f} vs {c['ece_uncalibrated']:.3f} (n={n_full})", "src/report.py -> metrics.json calibration"),
-        ("N1-2", f"Share of held-out requests the Gemma model answers without fallback (threshold {cs['threshold']})",
-         f"{cs['full']['coverage_by_gemma']:.1%} (abstains on {cs['full']['abstain_rate']:.1%}; n={n_full})",
+        ("N1-2", f"Human-review hold and auto-routing coverage (threshold {cs['threshold']})",
+         f"{round(cs['full']['abstain_rate'] * n_full)}/{n_full} ({cs['full']['abstain_rate']:.1%}) held for review; "
+         f"{cs['full']['coverage_by_gemma']:.1%} auto-routed with {cs['full']['accuracy_gemma_kept']:.1%} retained accuracy. No human accuracy measured.",
          "src/report.py -> metrics.json systems.cascade.full"),
         ("N1-3", "Measured component p50 / p95 and modeled fallback latency sums",
          f"Gemma fast path (local CPU, 2 threads) {s['gemma_local']['latency_p50_s']*1000:.0f} / {s['gemma_local']['latency_p95_s']*1000:.0f} ms; "
@@ -472,7 +491,7 @@ def write_numbers(m, n_full, n_sub):
             f"${margin:.7f}/1,000 in variable compute/API cost; a hypothetical $1,000 incremental fixed build premium "
             f"breaks even at ~{1_000_000 / margin:,.0f} decisions." if margin > 0 else
             "The CPU estimate has no variable-cost savings against measured Decision 1 (N1-13), so it cannot recover a positive fixed premium.")
-    rows.append(("N1-14", "Illustrative compute/API cost break-even (historical local-latency proxy vs buy)",
+    rows.append(("N1-14", "Illustrative compute/API cost break-even (historical local proxy; superseded for stage decision by N1-19/N1-22)",
                  f"Historical Cloud Run CPU proxy ${cost:.4f}/1,000 (request-based list pricing × local p50, plus request fee; N1-5) "
                  f"ties Decision 1 at {cost / (1000 * float(decision.RATE)):.1f} mean input tokens/decision. "
                  f"Decision 1 is cheaper below that cutoff. {managed_payback} Historical baselines: {payback}.",
@@ -527,10 +546,15 @@ def write_numbers(m, n_full, n_sub):
              + "Assumes continuous single-instance billing and sufficient capacity; not universal ROI. Scale-to-zero removes idle instance spend but adds model load cold starts.",
              f"{evidence}/cost-estimate.json + N1-13 -> src/report.py"),
         ]
-    out = ["# numbers.md — every T1 claim mapped to the script and value that produced it", "",
-           "Generated by `src/report.py`; do not edit by hand. To refresh offline, run `.venv/bin/python src/report.py --numbers-only` from the demo directory.", "",
+    out = ["# Cut support triage costs with Gemini Decision and Gemma — claims and provenance", "",
+           "Generated by `src/report.py`; do not edit by hand. To refresh offline, run `.venv/bin/python src/report.py --numbers-only` from the repository root.", "",
            "| ID | Claim | Value | Script -> output |", "|---|---|---|---|"]
-    out += [f"| {a} | {b} | {v} | `{sc}` |" for a, b, v, sc in rows]
+    historical = {"N1-3", "N1-4", "N1-5", "N1-6", "N1-8", "N1-9", "N1-10", "N1-11", "N1-14"}
+    rows.sort(key=lambda row: row[0] != "N1-2")
+    out += [f"| {a} | {b} | {v} | `{sc}` |" for a, b, v, sc in rows if a not in historical]
+    out += ["", "## Historical experiments", "", "Previous-generation chat baselines measured November 2026; the historical cascade is not the stage policy.", "",
+            "| ID | Claim | Value | Script -> output |", "|---|---|---|---|"]
+    out += [f"| {a} | {b} | {v} | `{sc}` |" for a, b, v, sc in rows if a in historical]
     out += ["", "Notes:",
             "- MEASURED: API tokens from usageMetadata x list price (" + m["spend"]["price_source"] + ").",
             f"- HISTORICAL PROXY (N1-5): Cloud Run request-based prices ({m['cloud_run_estimate']['source']}) for a "
@@ -546,16 +570,16 @@ def write_numbers(m, n_full, n_sub):
             f"{round(cs['subsample']['abstain_rate'] * n_sub)} IDs from the matched split; outputs were not merged.",
             f"- [Gemini Decisions API]({decision.API_DOC}) / [model pricing]({decision.MODEL_DOC}): "
             "Developer API v1beta, $0.10 per million input tokens and zero output tokens; "
-            "[released November 11, 2026](https://aistudio.google.com/docs/changelog). Vertex AI parity is open, "
+            "[released November 11, 2026](https://aistudio.google.com/docs/changelog). Gemini Enterprise Agent Platform parity is open, "
             "not a promised launch ([Python #3436](https://github.com/googleapis/python-genai/issues/3436), "
             "[JS #2235](https://github.com/googleapis/js-genai/issues/2235)).",
             "- Managed confidence for ECE is the journaled selected-queue probability (the documented choice confidence is equivalent; not separately journaled). "
             f"ECE uses 10 equal-width bins, as for the local top-label probabilities. On the frozen held-out set, temperature-scaled ECE is {c['ece_calibrated']:.3f} vs {c['ece_uncalibrated']:.3f} uncalibrated (no improvement). "
             "Managed latency is serial client-observed HTTPS time, excluding pacing; do not equate it with concurrent or local CPU timing.",
-            "- Decision zero-output usage was enforced at ingestion by `parse_usage`; raw response usage is not separately retained. Shared input is billed once per request, but question instructions/criteria add input tokens.",
+            "- Decision zero-output usage was enforced at ingestion by `parse_usage`; raw response usage is not separately retained. Shared input is billed once per request, but each question's instructions/criteria add input tokens; this is not a flat fee per request. Only single-choice requests were benchmarked, not multi-question requests.",
             "- Flash-Lite cascade rows are historical comparisons, not the current live handoff: confidence < 0.65 goes to human review, not Gemini. No human accuracy, latency or cost was measured.",
             "- `make verify` uses Python 3 only, no model or paid calls. The committed metrics.json is a historical snapshot; `make report` regenerates it from local cached data only.",
-            "- For actual CPU inference, explicitly run `make setup` (downloads dependencies), then obtain the gated `google/embeddinggemma-300m` snapshot in the Hugging Face cache after accepting its terms (e.g. `.venv/bin/hf download google/embeddinggemma-300m` with authorized access; the historical Cloud Run revision was `57c266a740f537b4dc058e1b0cda161fd15afa75`, so check the returned snapshot path before comparing). `make offline-ready` checks cached loading; `make demo` trains a missing local head in isolation from historical evidence using the tracked splits. Allow ample RAM and CPU time (historical embedding alone ~20.6 minutes); no paid Gemini calls are required.",
+            "- For actual CPU inference, explicitly run `make setup` (downloads dependencies), then obtain the gated `google/embeddinggemma-300m` snapshot in the Hugging Face cache after accepting its terms (e.g. `.venv/bin/hf download google/embeddinggemma-300m --revision 57c266a740f537b4dc058e1b0cda161fd15afa75` with authorized access; the historical Cloud Run revision was `57c266a740f537b4dc058e1b0cda161fd15afa75`, so check the returned snapshot path before comparing). `make offline-ready` checks cached loading; `make demo` trains a missing local head in isolation from historical evidence using the tracked splits. Allow ample RAM and CPU time (historical embedding alone ~20.6 minutes); no paid Gemini calls are required.",
             "- Break-even excludes engineering/maintenance, GPU/TPU and idle service cost, human review, network, residency and quality differences. "
             "Prompted/tuned rates use historical runs and the CPU estimate is not a GPU/TPU measurement. "
             "The preflight is a sizing heuristic, not an ROI point or bill.",

@@ -1,6 +1,6 @@
 """Live CPU demo: route confident requests and leave abstentions unresolved for human review.
 
-The comparison table is historical, precomputed evidence; no API calls are made.
+The comparison table is precomputed evidence, including the prior Cloud Run CPU rehearsal; no API calls are made.
 """
 import argparse
 import json
@@ -65,7 +65,8 @@ def main():
           "Not part of the live routing policy; human-review accuracy is unmeasured.")
     print(f"Calibration error (ECE): {m['calibration']['ece_calibrated']:.3f} calibrated vs "
           f"{m['calibration']['ece_uncalibrated']:.3f} uncalibrated.")
-    print("Gemma cost is an ESTIMATE (Cloud Run CPU list price x measured CPU latency); API costs are measured tokens.")
+    print("Hosted Gemma cost is a Cloud Run workload-window ESTIMATE; the historical local proxy is separate. "
+          "Managed API costs use measured tokens and list prices. These are precomputed, not today's live measurements.")
     (RESULTS / "recording").mkdir(exist_ok=True)
     (RESULTS / "recording" / "live_demo_log.json").write_text(json.dumps(log, indent=2))
 

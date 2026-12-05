@@ -1,4 +1,5 @@
-# CPU image for the Gemma decision model service. NOT built or deployed by this demo.
+# LEGACY 2 vCPU local-latency proxy image; not the measured Cloud Run image.
+# Do not use for the rehearsal. See Dockerfile.rehearsal and REHEARSAL.md.
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES="" HF_HOME=/opt/hf PORT=8080 TORCH_THREADS=2
 WORKDIR /app

@@ -1,5 +1,6 @@
-# Cloud Run service definition (Knative). NOT deployed. Deploy only with approval:
-#   gcloud run services replace deploy/service.yaml --region=asia-east2
+# LEGACY local-latency cost proxy (2 vCPU / 2 GiB, request-based billing).
+# Not the measured Cloud Run rehearsal and not the supported deployment path.
+# See deploy/REHEARSAL.md and results/cloudrun-cpu-2026-12-01/svc-cpu.yaml.
 apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
@@ -10,7 +11,7 @@ spec:
   template:
     metadata:
       annotations:
-        autoscaling.knative.dev/minScale: "0"     # set to "1" to keep one warm instance for a live demo
+        autoscaling.knative.dev/minScale: "0"     # legacy proxy; do not leave any warm instance running
         autoscaling.knative.dev/maxScale: "5"
         run.googleapis.com/cpu-throttling: "true"  # request-based billing (the basis of the cost ESTIMATE)
         run.googleapis.com/startup-cpu-boost: "true"

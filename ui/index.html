@@ -56,8 +56,8 @@
 </head>
 <body>
 <header>
-  <h1>Route customer requests with Gemma, and know when not to</h1>
-  <span class="chip">decision model: EmbeddingGemma-300m + trained head · local CPU</span>
+  <h1>Cut support triage costs with Gemini Decision and Gemma</h1>
+  <span class="chip" id="mode">Connecting to presenter UI…</span>
   <span class="chip">Unsure cases: human review required</span>
   <span class="chip">BANKING77 (CC BY 4.0), 10 team queues</span>
 </header>
@@ -71,7 +71,7 @@
   </section>
   <section id="side">
     <h2>Measured on the same 1,000 held-out requests <span class="pre" data-testid="precomputed">PRECOMPUTED</span></h2>
-    <div class="small" style="margin-bottom:6px">Historical comparison only; no live API calls · API latency includes the network · Gemma cost is an ESTIMATE (Cloud Run CPU list price × measured CPU latency)</div>
+    <div class="small" style="margin-bottom:6px">Precomputed evidence, not today’s live run · Cloud Run CPU rehearsal: workload-window cost estimate · historical local proxy and fallback are not today's routing policy.</div>
     <div id="cmp"></div>
     <h2 style="margin-top:14px">Accuracy at each coverage level <span class="sub">held-out, n=3,080</span></h2>
     <img src="/coverage_curve.png" data-testid="curve" alt="coverage curve">
@@ -95,10 +95,17 @@ async function route() {
   const text = document.getElementById("q").value.trim(); if (!text) return;
   const label = (M.requests.find(r => r.text === text) || {}).true_queue;
   const R = document.getElementById("result");
-  R.innerHTML = `<div class="res"><div class="req">“${esc(text)}”</div><div class="spin">EmbeddingGemma on CPU…</div></div>`;
-  const g = await post("/api/decide", {text}); const d = g.decision;
+  const location = M.mode === "remote" ? "remote CPU · end-to-end" : "local CPU";
+  R.innerHTML = `<div class="res"><div class="req">“${esc(text)}”</div><div class="spin">EmbeddingGemma · ${location}…</div></div>`;
+  let g;
+  try { g = await post("/api/decide", {text}); } catch { g = null; }
+  if (!g?.decision) {
+    R.innerHTML = `<div class="res" role="alert">${esc(g?.error || "Router unavailable. No decision returned.")}</div>`;
+    return;
+  }
+  const d = g.decision;
   let h = `<div class="res" data-testid="res"><div class="req">“${esc(text)}”</div>
-    <div class="step" data-testid="contract"><div class="k"><b>Gemma decision</b>typed contract</div><div><span class="contract">${esc(JSON.stringify(d))}</span><span class="ms" data-testid="ms">${g.ms} ms · CPU</span></div></div>
+    <div class="step" data-testid="contract"><div class="k"><b>Gemma decision</b>typed contract</div><div><span class="contract">${esc(JSON.stringify(d))}</span><span class="ms" data-testid="ms">${g.ms} ms · ${location}</span></div></div>
     <div class="step" data-testid="conf"><div class="k"><b>Confidence</b>${d.abstain ? '<span class="pill abs">ABSTAIN</span>' : '<span class="pill ok">CONFIDENT</span>'}</div><div>${bar(d.confidence, d.abstain)}</div></div>`;
   const tail = `</div>`;
   if (!d.abstain) {
@@ -112,11 +119,17 @@ async function route() {
 function drawHist() { document.getElementById("hist").innerHTML = hist.slice(1).map(x => `<div>${x}</div>`).join(""); }
 async function init() {
   M = await (await fetch("/api/meta")).json();
+  document.getElementById("mode").textContent = M.mode === "remote"
+    ? "Private Cloud Run CPU · pinned public fixtures only" : "EmbeddingGemma + trained head · local CPU (offline)";
+  if (M.mode === "remote") {
+    document.getElementById("q").readOnly = true;
+    document.getElementById("q").placeholder = "Choose a pinned public request below…";
+  }
   document.getElementById("quick").innerHTML = M.requests.map((r, i) => `<button data-testid="r${i + 1}" onclick="setq(${i})">${esc(r.text)}</button>`).join("");
   const [hdr, ...rows] = M.comparison;
   const keep = [0, 1, 3, 4, 5];
   document.getElementById("cmp").innerHTML = `<table data-testid="cmp"><tr>${keep.map(k => `<th>${esc(hdr[k])}</th>`).join("")}</tr>${rows.map((r, i) =>
-    `<tr class="${r[0].startsWith("Gemma decision") ? "gemma" : ""}" data-row="${i}">${keep.map(k => `<td class="${k ? "n" : ""}">${esc(r[k]).replace("(est.)", '<span class="est">ESTIMATE</span>')}</td>`).join("")}</tr>`).join("")}</table>`;
+    `<tr class="${r[0].startsWith("Gemma router on Cloud Run CPU") ? "gemma" : ""}" data-row="${i}">${keep.map(k => `<td class="${k ? "n" : ""}">${esc(r[k]).replace("(est.)", '<span class="est">ESTIMATE</span>')}</td>`).join("")}</tr>`).join("")}</table>`;
   document.getElementById("full").innerHTML = `Full held-out (n=${M.full.n}): auto-route <b>${M.full.coverage}%</b>, accuracy on those <b>${M.full.acc_kept}%</b>; <b>${M.full.abstain_pct}%</b> require human review. Human-review accuracy is unmeasured.<br>Historical Flash-Lite fallback experiment only: ${M.full.historical_flash_lite_acc}% overall (not the live routing policy).`;
 }
 init();

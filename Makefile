@@ -1,4 +1,4 @@
-# T1 demo: Gemma decision model for routing customer requests. CPU only.
+# Cut support triage costs with Gemini Decision and Gemma (CPU router).
 SHELL := /bin/bash
 PY := CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ../.venv/bin/python
 RUN := cd src &&
@@ -25,7 +25,7 @@ spike: data/heldout.csv
 	$(RUN) $(PY) train.py --spike
 
 models/decision_model.pkl: | data
-	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see numbers.md for explicit bootstrap.'; exit 1; }
+	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see docs/benchmark.md#run-paths for explicit bootstrap.'; exit 1; }
 	@free -g | awk '/Mem:/ { if ($$4+$$6 < 8) { print "free memory < 8 GB, stopping"; exit 1 } }'
 	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	  mkdir -p "$$tmp/src" "$$tmp/data" "$$tmp/models" "$$tmp/results"; \
@@ -34,6 +34,14 @@ models/decision_model.pkl: | data
 	  CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$(CURDIR)/.venv/bin/python" "$$tmp/src/train.py"; \
 	  cp "$$tmp/models/decision_model.pkl" models/decision_model.pkl
 train: models/decision_model.pkl
+
+# Explicit fresh CPU retraining; keep evidence separate from the historical results.
+.PHONY: reproduce-predictions
+REPRODUCTION_DIR ?= results/local-reproduction
+reproduce-predictions:
+	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see docs/benchmark.md#run-paths for explicit bootstrap.'; exit 1; }
+	@free -g | awk '/Mem:/ { if ($$7 < 8) { print "available memory < 8 GB, stopping"; exit 1 } }'
+	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B src/reproduce_predictions.py --output "$(REPRODUCTION_DIR)"
 
 results/latency_gemma_local.json: models/decision_model.pkl
 	$(RUN) $(PY) bench_latency.py
@@ -49,7 +57,7 @@ eval: data/heldout.csv
 fallback: results/predictions_gemma.csv
 	$(RUN) $(PY) api_eval.py flash_lite_zero --ids ../results/abstained_ids.csv --out ../results/api/fallback_heldout.jsonl --workers 4
 
-# Tuned Flash-Lite baseline (Vertex AI supervised fine-tuning, one job). `prepare` writes the cost estimate and
+# Tuned Flash-Lite baseline (Gemini Enterprise Agent Platform supervised fine-tuning, one job). `prepare` writes the cost estimate and
 # stops at the cost gate; `launch` resumes polling if a job already exists (results/tuning/job.json).
 tune: data/heldout.csv
 	$(RUN) $(PY) tune_flash_lite.py prepare
@@ -64,12 +72,14 @@ tune-undeploy:
 verify:
 	python3 -S -B src/verify_claims.py
 	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -S -B -m unittest discover -s src -p test_verify_claims.py
+	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -S -B -m unittest discover -s src -p test_reproduce_predictions.py
 	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -S -B -m unittest discover -s deploy -p 'test_*.py'
 
 # Runtime fixture tests use the explicitly bootstrapped local scientific dependencies.
 verify-runtime:
 	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; run the explicit setup first.'; exit 1; }
 	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m unittest discover -s src -p test_live_demo.py
+	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m unittest discover -s ui -p test_server.py
 
 # Report reads cached evidence only; no training, fetching or paid API calls.
 report:
@@ -79,7 +89,7 @@ results/metrics.json:
 	$(RUN) $(PY) report.py
 
 offline-ready:
-	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see numbers.md for explicit bootstrap.'; exit 1; }
+	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see docs/benchmark.md#run-paths for explicit bootstrap.'; exit 1; }
 	$(RUN) $(PY) -c 'from decision_model import load_encoder; load_encoder()'
 
 results/demo_requests.json:

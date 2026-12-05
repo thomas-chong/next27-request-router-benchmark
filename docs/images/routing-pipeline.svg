@@ -1,65 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 446" role="img" aria-labelledby="title desc">
-  <title id="title">From labeled requests to a routing decision</title>
-  <desc id="desc">Label requests, encode them with EmbeddingGemma, and train a small classifier. Calibrate its confidence and set an abstention threshold. Serving on Cloud Run is planned for the talk. A confident request goes to its team; an unsure request would go to human review. The local demo presents an unresolved decision for human review; there is no external ticket-queue integration.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 458" role="img" aria-labelledby="title desc">
+  <title id="title">Start managed, graduate to an owned router</title>
+  <desc id="desc">A zero-label managed request uses Gemini Decisions API with input-only token billing. When volume and labeled history justify switching, train a classifier head on EmbeddingGemma, select a confidence cutoff and serve on CPU. Cloud Run was rehearsed December 1, 2026 and is planned for the live talk. Confident requests route to a team; unsure requests remain for human review, with no external ticket queue integration.</desc>
   <style>
-    svg { font-family: system-ui, sans-serif; --surface:#ffffff; --panel:#f5f7fb; --line:#c9d2de; --ink:#17253b; --muted:#475b73; --accent:#1757ac; --focus:#e8f1ff; --arrow:#657c98; }
-    @media (prefers-color-scheme: dark) { svg { --surface:#191919; --panel:#232832; --line:#444f60; --ink:#eff4fb; --muted:#b7c6d9; --accent:#8ebfff; --focus:#202e42; --arrow:#91a8c7; } }
-    .heading { fill:var(--ink); font-size:28px; font-weight:700; }
-    .eyebrow { fill:var(--muted); font-size:14px; font-weight:700; letter-spacing:1.5px; }
-    .name { fill:var(--ink); font-size:20px; font-weight:700; }
-    .body { fill:var(--muted); font-size:16px; }
-    .number { fill:var(--accent); font-size:15px; font-weight:750; }
+    svg { font-family:system-ui,sans-serif; --surface:#ffffff; --panel:#f5f7fb; --line:#c9d2de; --ink:#17253b; --muted:#475b73; --accent:#1757ac; --focus:#e8f1ff; --arrow:#657c98; }
+    @media (prefers-color-scheme:dark) { svg { --surface:#191919; --panel:#232832; --line:#444f60; --ink:#eff4fb; --muted:#b7c6d9; --accent:#8ebfff; --focus:#202e42; --arrow:#91a8c7; } }
+    .heading { fill:var(--ink); font-size:27px; font-weight:700; }
+    .eyebrow { fill:var(--accent); font-size:14px; font-weight:700; letter-spacing:1px; }
+    .name { fill:var(--ink); font-size:17px; font-weight:700; }
+    .body { fill:var(--muted); font-size:14px; }
     .card { fill:var(--panel); stroke:var(--line); }
     .focus { fill:var(--focus); stroke:var(--accent); stroke-width:1.5; }
     .connector { fill:none; stroke:var(--arrow); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   </style>
-  <rect width="800" height="446" rx="12" fill="var(--surface)"/>
-  <rect x=".5" y=".5" width="799" height="445" rx="12" fill="none" stroke="var(--line)"/>
-  <text x="24" y="34" class="eyebrow">REQUEST ROUTER</text>
-  <text x="24" y="68" class="heading">From labeled requests to a routing decision</text>
-
-  <g transform="translate(24 92)">
-    <rect class="card" width="224" height="106" rx="8"/>
-    <text x="16" y="27" class="number">01</text>
-    <text x="16" y="56" class="name">Label requests</text>
-    <text x="16" y="83" class="body">Map to team queues</text>
+  <rect width="800" height="458" rx="12" fill="var(--surface)"/>
+  <rect x=".5" y=".5" width="799" height="457" rx="12" fill="none" stroke="var(--line)"/>
+  <text x="24" y="39" class="heading">Start managed, graduate to an owned router</text>
+  <text x="24" y="72" class="eyebrow">01 · MANAGED / ZERO LABELS</text>
+  <g transform="translate(24 84)">
+    <rect class="card" width="184" height="78" rx="8"/>
+    <text x="14" y="30" class="name">Request</text>
+    <text x="14" y="54" class="body">Queue descriptions</text>
   </g>
-  <g transform="translate(288 92)">
-    <rect class="card" width="224" height="106" rx="8"/>
-    <text x="16" y="27" class="number">02</text>
-    <text x="16" y="56" class="name">Embed the text</text>
-    <text x="16" y="83" class="body">EmbeddingGemma</text>
+  <g transform="translate(244 84)">
+    <rect class="focus" width="284" height="78" rx="8"/>
+    <text x="14" y="30" class="name">Gemini Decisions API</text>
+    <text x="14" y="54" class="body">Input-only token billing</text>
   </g>
-  <g transform="translate(552 92)">
-    <rect class="card" width="224" height="106" rx="8"/>
-    <text x="16" y="27" class="number">03</text>
-    <text x="16" y="56" class="name">Train the head</text>
-    <text x="16" y="83" class="body">Small classifier</text>
+  <g transform="translate(564 84)">
+    <rect class="card" width="212" height="78" rx="8"/>
+    <text x="14" y="30" class="name">Queue decision</text>
+    <text x="14" y="54" class="body">Zero-shot</text>
   </g>
-
-  <g transform="translate(552 239)">
-    <rect class="focus" width="224" height="134" rx="8"/>
-    <text x="16" y="28" class="number">04</text>
-    <text x="16" y="56" class="name">Calibrate</text>
-    <text x="16" y="83" class="body">Set a confidence</text>
-    <text x="16" y="106" class="body">threshold to abstain</text>
+  <path class="connector" d="M215 123h22m-6-5 6 5-6 5M535 123h22m-6-5 6 5-6 5M386 169v53m-5-6 5 6 5-6"/>
+  <text x="402" y="191" class="body">Graduate when volume and</text>
+  <text x="402" y="211" class="body">labeled history justify it</text>
+  <text x="24" y="250" class="eyebrow">02 · OWNED / LABELED HISTORY</text>
+  <g transform="translate(24 262)">
+    <rect class="card" width="166" height="120" rx="8"/>
+    <text x="12" y="28" class="name">Labeled history</text>
+    <text x="12" y="52" class="body">EmbeddingGemma</text>
+    <text x="12" y="74" class="body">embeddings +</text>
+    <text x="12" y="96" class="body">trained head</text>
   </g>
-  <g transform="translate(288 239)">
-    <rect class="card" width="224" height="134" rx="8"/>
-    <text x="16" y="28" class="number">05</text>
-    <text x="16" y="56" class="name">Serve the router</text>
-    <text x="16" y="83" class="body">Cloud Run · PLANNED</text>
-    <text x="16" y="106" class="body">for the live talk</text>
+  <g transform="translate(222 262)">
+    <rect class="focus" width="164" height="120" rx="8"/>
+    <text x="12" y="28" class="name">Pick a cutoff</text>
+    <text x="12" y="52" class="body">Fit on calibration</text>
+    <text x="12" y="74" class="body">data; validate on</text>
+    <text x="12" y="96" class="body">held-out requests</text>
   </g>
-  <g transform="translate(24 239)">
-    <rect class="focus" width="224" height="134" rx="8"/>
-    <text x="16" y="28" class="number">06</text>
-    <text x="16" y="56" class="name">Route or abstain</text>
-    <text x="16" y="83" class="body" style="font-size:15px">Confident → team queue</text>
-    <text x="16" y="107" class="body" style="font-size:15px">Unsure → human review*</text>
+  <g transform="translate(418 262)">
+    <rect class="card" width="164" height="120" rx="8"/>
+    <text x="12" y="28" class="name">Cloud Run CPU</text>
+    <text x="12" y="52" class="body">Rehearsed</text>
+    <text x="12" y="74" class="body">2026-12-01</text>
+    <text x="12" y="96" class="body">Live talk planned</text>
   </g>
-
-  <path class="connector" d="M255 145h26m-6-5 6 5-6 5m244-5h26m-6-5 6 5-6 5M664 205v27m-5-6 5 6 5-6M545 306h-26m6-5-6 5 6 5m-244-5h-26m6-5-6 5 6 5"/>
-  <path d="M24 395h752" stroke="var(--line)"/>
-  <text x="24" y="422" class="body">* Local handoff only; no external human ticket queue is integrated.</text>
+  <g transform="translate(614 262)">
+    <rect class="focus" width="162" height="120" rx="8"/>
+    <text x="12" y="28" class="name">Route or hold</text>
+    <text x="12" y="52" class="body">Confident:</text>
+    <text x="12" y="72" class="body">team queue</text>
+    <text x="12" y="96" class="body">Unsure: human*</text>
+  </g>
+  <path class="connector" d="M197 322h18m-6-5 6 5-6 5M393 322h18m-6-5 6 5-6 5M589 322h18m-6-5 6 5-6 5"/>
+  <path d="M24 399h752" stroke="var(--line)"/>
+  <text x="24" y="422" class="body">* Local demo handoff only; no external human ticket queue integration.</text>
+  <text x="24" y="442" class="body">Current presenter runs locally; the hosted rehearsal was torn down.</text>
 </svg>
