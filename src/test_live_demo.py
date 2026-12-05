@@ -16,7 +16,7 @@ from unittest.mock import Mock, patch
 
 import live_demo
 from config import RESULTS
-from decision_model import DecisionModel
+from decision_model import BENCHMARK_ENCODER_REVISION, DecisionModel, load_encoder
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,6 +86,19 @@ class LiveDemoTest(unittest.TestCase):
                     self.assertEqual(result["final_queue"], None if d["abstain"] else d["queue"])
             self.assertEqual(self.request(handler, "/api/fallback", "test")[0], 404)
         self.assertNotIn("fallback_model", ui.meta())
+
+    def test_default_encoder_uses_the_pinned_offline_revision(self):
+        fake_encoder = Mock()
+        with patch.dict(sys.modules, {"torch": SimpleNamespace(set_num_threads=Mock()),
+                                      "sentence_transformers": SimpleNamespace(SentenceTransformer=fake_encoder)}):
+            load_encoder(threads=2)
+            args, kwargs = fake_encoder.call_args
+            self.assertEqual(kwargs, {"device": "cpu", "local_files_only": True,
+                                      "revision": BENCHMARK_ENCODER_REVISION})
+            self.assertEqual(args, ("google/embeddinggemma-300m",))
+            fake_encoder.reset_mock()
+            load_encoder(model="/opt/encoder")
+            fake_encoder.assert_called_once_with("/opt/encoder", device="cpu", local_files_only=True)
 
     def test_live_handlers_do_not_import_remote_clients(self):
         import ast

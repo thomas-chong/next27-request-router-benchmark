@@ -14,6 +14,7 @@ os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 EMBED_PROMPT = "task: classification | query: "
+BENCHMARK_ENCODER_REVISION = "57c266a740f537b4dc058e1b0cda161fd15afa75"
 
 
 def load_encoder(threads=None, *, device="cpu", model=EMBED_MODEL):
@@ -21,7 +22,10 @@ def load_encoder(threads=None, *, device="cpu", model=EMBED_MODEL):
     from sentence_transformers import SentenceTransformer
     if threads:
         torch.set_num_threads(threads)
-    return SentenceTransformer(model, device=device, local_files_only=True)
+    # A fresh cache populated with the documented revision need not have refs/main.
+    # Explicit filesystem paths (the rehearsal image) already bundle the pinned asset.
+    options = {"revision": BENCHMARK_ENCODER_REVISION} if model == EMBED_MODEL else {}
+    return SentenceTransformer(model, device=device, local_files_only=True, **options)
 
 
 def embed(encoder, texts, batch_size=64):
