@@ -4,6 +4,10 @@ Compare a zero-label managed decision API with an owned EmbeddingGemma classifie
 
 *Proposed talk for Google Cloud Next '27 (not yet accepted).*
 
+**Cost guide:** the recorded zero-shot Gemini Decision 1 run costs about **$0.0423 per 1,000 decisions** at list rates. One continuously warm 4 vCPU / 16 GiB Cloud Run instance costs about **$270/month**, equivalent to roughly **6.4 million decisions/month** at that managed rate (N1-13 and N1-22 in [numbers.md](numbers.md)). This is a compute-only comparison; intermittent traffic, labeling, and human review change the choice. The router can scale to zero with no minimum instance requirement.
+
+**Demo video:** a new private Cloud Run recording is planned. The local CPU demo and saved benchmark evidence are available now; the earlier hosted CPU rehearsal was measured and torn down.
+
 ![Six steps: label requests, embed them with EmbeddingGemma, train a classifier head, calibrate confidence and set an abstention threshold, serve on Cloud Run (planned for the talk), then route confident requests to a team or present unsure ones for human review (local handoff; no external queue integration).](docs/images/routing-pipeline.svg)
 
 ## What the benchmark shows
@@ -27,7 +31,7 @@ make demo
 
 The demo trains a local classifier if the head is missing, and routes confident examples or leaves them for human review. Neither the verification nor the routing demo issues a paid model call. Managed API and prior Cloud Run timing figures are recomputed from pre-recorded evidence, not newly measured offline.
 
-## What this is and isn't
+## What runs today / what is planned for April
 
 - **A narrow benchmark.** BANKING77 is a public 2020 dataset of short banking queries, grouped here into 10 team queues. This is not a production accuracy claim or a like-for-like training comparison.
 - **Human handoff, not automated fallback.** An abstention leaves the final queue unassigned for a person to review. The local demo calls no managed model. There is no external human ticket-queue integration; the saved Flash-Lite fallback experiment is historical only.

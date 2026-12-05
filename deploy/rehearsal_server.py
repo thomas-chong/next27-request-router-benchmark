@@ -72,11 +72,17 @@ def main(target):
                 return
             request_index += 1
             t0 = time.perf_counter()
-            answer = model.decide(text)
-            if device.type == "cuda":
-                torch.cuda.synchronize(device)
+            try:
+                answer = model.decide(text)
+                if device.type == "cuda":
+                    torch.cuda.synchronize(device)
+            except Exception:
+                self.send_json(500, {"error": "inference failed"})
+                return
             answer.update(latency_ms=round((time.perf_counter() - t0) * 1000, 3),
-                          request_index=request_index, **metadata)
+                          request_index=request_index, **metadata,
+                          status="human_review_required" if answer["abstain"] else "routed",
+                          final_queue=None if answer["abstain"] else answer["queue"])
             self.send_json(200, answer)
 
         def log_message(self, format, *args):
