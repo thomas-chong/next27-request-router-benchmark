@@ -1,10 +1,10 @@
-# Own your decision model: train, calibrate and serve it
+# Cut support triage costs with Gemini Decision and Gemma
 
-Train a request router with EmbeddingGemma and a small classifier, calibrate when it should ask a human, and learn when serving it on Cloud Run makes more sense than buying a managed decision API.
+Compare a zero-label managed decision API with an owned EmbeddingGemma classifier on CPU. Set an abstention cutoff for human review, and weigh the cost of serving your own stable queues against paying per decision.
 
 *Proposed talk for Google Cloud Next '27 (not yet accepted).*
 
-![Six steps: label requests, embed them with EmbeddingGemma, train a classifier head, calibrate confidence and set an abstention threshold, serve on Cloud Run (planned for the talk), then route confident requests to a team or send unsure ones to human review (planned design, not integrated).](docs/images/routing-pipeline.svg)
+![Six steps: label requests, embed them with EmbeddingGemma, train a classifier head, calibrate confidence and set an abstention threshold, serve on Cloud Run (planned for the talk), then route confident requests to a team or present unsure ones for human review (local handoff; no external queue integration).](docs/images/routing-pipeline.svg)
 
 ## What the benchmark shows
 
@@ -12,20 +12,27 @@ Train a request router with EmbeddingGemma and a small classifier, calibrate whe
 
 ## Quickstart
 
-From the repo root with Python 3, inspect the saved results and run the offline benchmark preflight. Neither command needs an API key, a model download, or cloud access.
+From a clean clone with Python 3, recompute the benchmark claims from the saved raw evidence without an API key, model download or cloud access:
 
 ```sh
-cat results/comparison.md
-python3 -B src/decision_eval.py
+make verify
 ```
 
-The preflight sizes the managed-API workload; it does not rerun inference.
+For **actual local CPU routing**, prepare Python 3.12 dependencies and the EmbeddingGemma-300m cache as described in the [run guide](docs/benchmark.md#run-paths) (the first dependency/model download may require internet and acceptance of the model terms). Then run:
+
+```sh
+make offline-ready
+make demo
+```
+
+The demo trains a local classifier if the head is missing, and routes confident examples or leaves them for human review. Neither the verification nor the routing demo issues a paid model call. Managed API and prior Cloud Run timing figures are recomputed from pre-recorded evidence, not newly measured offline.
 
 ## What this is and isn't
 
 - **A narrow benchmark.** BANKING77 is a public 2020 dataset of short banking queries, grouped here into 10 team queues. This is not a production accuracy claim or a like-for-like training comparison.
-- **An abstention mechanism, not a review workflow.** The router can decline to route. In the talk design, unsure requests go to a person; this repo does not integrate a human queue. The separate Flash-Lite fallback experiment did not improve accuracy on the abstained requests.
-- **A past CPU rehearsal, not a running service.** The Cloud Run CPU rehearsal was measured and torn down. Serving live in the proposed talk is planned, no GPU result exists, and serving costs are estimates, not bills.
+- **Human handoff, not automated fallback.** An abstention leaves the final queue unassigned for a person to review. The local demo calls no managed model. There is no external human ticket-queue integration; the saved Flash-Lite fallback experiment is historical only.
+- **A past CPU rehearsal, not a running service.** The Cloud Run CPU rehearsal was measured and torn down. Serving live for April is planned, no GPU result exists, and serving costs are estimates, not bills. See the [cost switching guide](docs/benchmark.md#cost-switching-guide).
+- **Text today, voice planned for April.** No call-triage accuracy, latency or cost figures are claimed.
 
 [Benchmark methods, run paths, and caveats](docs/benchmark.md) · [Claims and provenance](numbers.md)
 
@@ -33,4 +40,4 @@ The preflight sizes the managed-API workload; it does not rerun inference.
 
 - **Code:** [Apache License 2.0](LICENSE).
 - **Data:** the files derived from BANKING77 stay under CC BY 4.0, as [data/NOTICE.md](data/NOTICE.md) says.
-- **Exported classifier head:** [models/decision_model.json](models/decision_model.json) stays under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms).
+- **Model:** [models/decision_model.json](models/decision_model.json) records the head's metadata. Locally generated classifier artifacts and the EmbeddingGemma v1 weights remain subject to the [Gemma Terms of Use](https://ai.google.dev/gemma/terms).

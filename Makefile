@@ -1,12 +1,12 @@
 # T1 demo: Gemma decision model for routing customer requests. CPU only.
 SHELL := /bin/bash
-PY := CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 ../.venv/bin/python
+PY := CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ../.venv/bin/python
 RUN := cd src &&
 
 .PHONY: demo all setup data spike train bench eval fallback report select live record clean tune tune-eval tune-undeploy
 
-# One command: build whatever is missing, then run the live demo.
-demo: results/metrics.json results/demo_requests.json
+# Offline: use existing evidence; train a local head only if absent.
+demo: models/decision_model.pkl results/demo_requests.json
 	$(RUN) $(PY) live_demo.py
 
 all: demo
@@ -17,16 +17,22 @@ setup: .venv/bin/python
 	uv pip install -q --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
 	uv pip install -q --python .venv/bin/python -r requirements.txt
 
-data/heldout.csv: | setup
-	$(RUN) $(PY) prepare_data.py
-data: data/heldout.csv
+# Data is checked in. Fetching/recreating it is deliberately explicit.
+data:
+	@test -f data/train.csv -a -f data/calib.csv -a -f data/heldout.csv || { printf '%s\n' 'Missing tracked split files; restore them from Git.'; exit 1; }
 
 spike: data/heldout.csv
 	$(RUN) $(PY) train.py --spike
 
-models/decision_model.pkl results/predictions_gemma.csv: data/heldout.csv
+models/decision_model.pkl: | data
+	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see numbers.md for explicit bootstrap.'; exit 1; }
 	@free -g | awk '/Mem:/ { if ($$4+$$6 < 8) { print "free memory < 8 GB, stopping"; exit 1 } }'
-	$(RUN) $(PY) train.py
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  mkdir -p "$$tmp/src" "$$tmp/data" "$$tmp/models" "$$tmp/results"; \
+	  cp src/config.py src/train.py src/decision_model.py "$$tmp/src/"; \
+	  cp data/train.csv data/calib.csv data/heldout.csv "$$tmp/data/"; \
+	  CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$(CURDIR)/.venv/bin/python" "$$tmp/src/train.py"; \
+	  cp "$$tmp/models/decision_model.pkl" models/decision_model.pkl
 train: models/decision_model.pkl
 
 results/latency_gemma_local.json: models/decision_model.pkl
@@ -53,22 +59,38 @@ tune-eval: results/tuning/job.json
 tune-undeploy:
 	$(RUN) $(PY) tune_flash_lite.py undeploy
 
-results/metrics.json: results/predictions_gemma.csv results/latency_gemma_local.json
-	$(MAKE) eval fallback
-	$(RUN) $(PY) report.py
-report: results/metrics.json
+# Standard-library evidence verification works before dependency installation.
+.PHONY: verify verify-runtime offline-ready
+verify:
+	python3 -S -B src/verify_claims.py
+	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 -S -B -m unittest discover -s src -p test_verify_claims.py
 
-results/demo_requests.json: results/metrics.json
+# Runtime fixture tests use the explicitly bootstrapped local scientific dependencies.
+verify-runtime:
+	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; run the explicit setup first.'; exit 1; }
+	CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m unittest discover -s src -p test_live_demo.py
+
+# Report reads cached evidence only; no training, fetching or paid API calls.
+report:
+	$(RUN) $(PY) report.py
+
+results/metrics.json:
+	$(RUN) $(PY) report.py
+
+offline-ready:
+	@test -x .venv/bin/python || { printf '%s\n' 'Missing .venv; see numbers.md for explicit bootstrap.'; exit 1; }
+	$(RUN) $(PY) -c 'from decision_model import load_encoder; load_encoder()'
+
+results/demo_requests.json:
+	@printf '%s\n' 'Missing tracked demo requests; restore results/demo_requests.json from Git.'; exit 1
+select:
 	$(RUN) $(PY) select_demo.py
-select: results/demo_requests.json
 
 # Terminal recording of the live demo (script(1) typescript + timing; replay with scriptreplay).
-record: results/metrics.json results/demo_requests.json
+record: models/decision_model.pkl results/demo_requests.json
 	mkdir -p results/recording
 	script -q -c "cd src && $(PY) live_demo.py" --log-timing results/recording/live_demo.timing results/recording/live_demo.typescript
 
-# Removes derived outputs only. Keeps data/raw, embeddings cache and the paid API caches (results/api, spend.jsonl).
+# Remove only the regenerated local head. Preserve checked-in evidence.
 clean:
-	rm -f models/decision_model.pkl models/decision_model.json results/predictions_gemma.csv results/abstained_ids.csv \
-	  results/train_info.json results/latency_gemma_local.* results/metrics.json results/comparison.md \
-	  results/coverage_curve.* results/cascade_dial.csv results/demo_requests.json numbers.md
+	rm -f models/decision_model.pkl

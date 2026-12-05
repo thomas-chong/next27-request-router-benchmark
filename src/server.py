@@ -1,8 +1,9 @@
 """HTTP service for the Gemma decision model (the container in deploy/ runs this). Stdlib only.
 
-POST /decide {"text": "..."} -> {"queue", "confidence", "abstain", "latency_ms"}
+POST /decide {"text": "..."} -> {"queue", "confidence", "abstain", "latency_ms", "status", "final_queue"}
 GET  /healthz -> ok
-The fallback to Gemini is the caller's job (e.g. an agent tool), so this service never holds an API key.
+A queue is only a candidate if abstain is true; final_queue is null and human review is required.
+No human review integration or external API calls are implemented.
 """
 import json
 import os
@@ -39,9 +40,11 @@ class Handler(BaseHTTPRequestHandler):
         t0 = time.perf_counter()
         d = MODEL.decide(text)
         d["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        d["status"] = "human_review_required" if d["abstain"] else "routed"
+        d["final_queue"] = None if d["abstain"] else d["queue"]
         self._send(200, d)
 
-    def log_message(self, *a):
+    def log_message(self, format, *args):
         pass
 
 

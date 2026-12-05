@@ -252,7 +252,8 @@ def main(numbers_only=False):
         est = json.loads((RESULTS / "tuning" / "cost_estimate.json").read_text())
         logged = [x for x in spend if x.get("kind") == "tuning"]
         tuning = {"estimate": est, "logged": logged[-1] if logged else None}
-    prior_cfp_spend = decision.logged_cfp_spend()
+    # Only the checked-in ledger belongs to this reproducible report; sibling project spend is out of scope.
+    prior_cfp_spend = sum((Decimal(str(row['usd'])) for row in spend), Decimal(0))
     known_cfp_spend = prior_cfp_spend + Decimal(managed["known_priced_input_usd"])
     hosted_cpu_dir = RESULTS / "cloudrun-cpu-2026-12-01"
     hosted_cpu = None
@@ -351,7 +352,8 @@ def main(numbers_only=False):
         else:
             tag = " (est.)" if "ESTIMATE" in s["cost_kind"] else (" (free tier)" if "free tier" in s["cost_kind"] else "")
             timing = f"{s['latency_p50_s']*1000:.0f} ms | {s['latency_p95_s']*1000:.0f} ms"
-        lines.append(f"| {s['label']} | {s['subsample']['accuracy']:.3f} | {s['subsample']['macro_f1']:.3f} | "
+        label = s['label'] + ' (historical fallback experiment; not the live policy)' if k_ == 'cascade' else s['label']
+        lines.append(f"| {label} | {s['subsample']['accuracy']:.3f} | {s['subsample']['macro_f1']:.3f} | "
                      f"{timing} | ${cost:.4f}{tag} |")
     if managed["status"] == "Measured":
         lines.append(f"| Gemini Decision 1 (Gemini Developer API) | {managed['accuracy']:.3f} | {managed['macro_f1']:.3f} | "
@@ -365,8 +367,8 @@ def main(numbers_only=False):
               "Decision 1 latency is serial, client-observed HTTPS excluding pacing; no Vertex AI deployment was tested for Decision 1.",
               "", f"Decision 1 journal: {managed['attempted']}/{len(sub_ids)} attempted; {managed['errors']} recorded errors; "
               f"${managed['known_priced_input_usd']} known token-priced input, ${managed['outstanding_reserve_usd']} outstanding reserve. "
-              f"Known CfP spend: ${known_cfp_spend} (${prior_cfp_spend} in prior project ledgers plus Decision 1 input), "
-              f"against the ${decision.CFP_CAP} cap. These are repo records, not a Cloud Billing reconciliation."]
+              f"Known router API spend: ${known_cfp_spend} (${prior_cfp_spend} in the local API ledger plus Decision 1 input). "
+              "The separate historical Cloud Run estimate is in numbers.md (N1-20). These are repo records, not a project-wide spend or Cloud Billing reconciliation."]
     if managed["requires_reconciliation"]:
         lines.append("The incomplete or mismatched journal may require additional reconciliation; do not interpret missing records as zero spend.")
     (RESULTS / "comparison.md").write_text("\n".join(lines) + "\n")
@@ -440,8 +442,8 @@ def write_numbers(m, n_full, n_sub):
          + (f" (incl. tuning job ${m['spend']['tuning_usd']:.4f}, estimate)" if m['spend']['tuning_usd'] else "")
          + f"; separately, Decision 1 known token-priced input ${m['spend']['managed_known_priced_input_usd']} and "
            f"outstanding reserve ${m['spend']['managed_outstanding_reserve_usd']}. "
-           f"Known CfP spend ${m['spend']['known_cfp_spend_usd']} against the ${decision.CFP_CAP} cap "
-           f"(${m['spend']['prior_cfp_spend_usd']} from both prior project ledgers plus Decision 1 input; not a Cloud Billing reconciliation)."
+           f"Known router-benchmark ledger spend ${m['spend']['known_cfp_spend_usd']} "
+           f"(${m['spend']['prior_cfp_spend_usd']} from this repository's ledger plus Decision 1 input; excludes other project spend and is not a Cloud Billing reconciliation)."
          + (" Incomplete or mismatched journal: missing records are not evidence of zero spend."
             if m['spend']['managed_requires_reconciliation'] else ""),
          "results/spend.jsonl + Decision 1 journal -> src/report.py"),
@@ -508,14 +510,22 @@ def write_numbers(m, n_full, n_sub):
              f"{estimate['billing_mode']} configuration. This is an estimate for the benchmark workload window, not the full instance lifecycle "
              "or metered/billed cost; exact lifecycle and billed cost are unverified.",
              f"{evidence}/summary.json + cost-estimate.json -> src/report.py"),
-            ("N1-20", "CfP spend with the live CPU run estimate separated from token-priced records",
-             f"${m['spend']['known_cfp_spend_usd']} known from project ledgers and token-priced Decision 1 input (N1-8); "
+            ("N1-20", "Router-benchmark spend with the live CPU run estimate separated from token-priced records",
+             f"${m['spend']['known_cfp_spend_usd']} known from this repo's ledger and token-priced Decision 1 input (N1-8); "
              f"separately, about ${estimate['operator_estimated_run_usd_rounded']} rounded operator estimate at list for the CPU run, not an invoice. "
              f"Known plus estimated: about ${Decimal(hosted['known_plus_estimated_cfp_usd']):.2f}. "
              "The N1-19 workload-window estimate is not an additional charge.",
              f"N1-8 + {evidence}/cost-estimate.json -> src/report.py"),
             ("N1-21", "L4 deployment status (no measured result)", estimate["l4_status"],
              f"{evidence}/cost-estimate.json: operator report"),
+            ("N1-22", "Always-warm single CPU instance monthly price equality (not ROI)",
+             f"${estimate['list_usd_per_instance_second_approx']}/s × 730h × 3,600s/h = "
+             f"${Decimal(estimate['list_usd_per_instance_second_approx']) * 730 * 3600:.2f}/month (about $270). "
+             + (f"At Decision 1 ${m['managed_decision']['cost_per_1k_usd']:.7f}/1,000, equality is "
+                f"~{float(Decimal(estimate['list_usd_per_instance_second_approx']) * 730 * 3600) / m['managed_decision']['cost_per_1k_usd'] / 1000:.2f}M decisions/month before fixed/other costs. "
+                if m['managed_decision']['status'] == 'Measured' else "Decision 1 comparison unavailable. ")
+             + "Assumes continuous single-instance billing and sufficient capacity; not universal ROI. Scale-to-zero removes idle instance spend but adds model load cold starts.",
+             f"{evidence}/cost-estimate.json + N1-13 -> src/report.py"),
         ]
     out = ["# numbers.md — every T1 claim mapped to the script and value that produced it", "",
            "Generated by `src/report.py`; do not edit by hand. To refresh offline, run `.venv/bin/python src/report.py --numbers-only` from the demo directory.", "",
@@ -539,9 +549,13 @@ def write_numbers(m, n_full, n_sub):
             "[released November 11, 2026](https://aistudio.google.com/docs/changelog). Vertex AI parity is open, "
             "not a promised launch ([Python #3436](https://github.com/googleapis/python-genai/issues/3436), "
             "[JS #2235](https://github.com/googleapis/js-genai/issues/2235)).",
-            "- Managed confidence for ECE = probability of the selected queue, not the API's separate confidence field; "
-            "10 equal-width bins, same as the calibrated top-class probabilities of the local model. "
+            "- Managed confidence for ECE is the journaled selected-queue probability (the documented choice confidence is equivalent; not separately journaled). "
+            f"ECE uses 10 equal-width bins, as for the local top-label probabilities. On the frozen held-out set, temperature-scaled ECE is {c['ece_calibrated']:.3f} vs {c['ece_uncalibrated']:.3f} uncalibrated (no improvement). "
             "Managed latency is serial client-observed HTTPS time, excluding pacing; do not equate it with concurrent or local CPU timing.",
+            "- Decision zero-output usage was enforced at ingestion by `parse_usage`; raw response usage is not separately retained. Shared input is billed once per request, but question instructions/criteria add input tokens.",
+            "- Flash-Lite cascade rows are historical comparisons, not the current live handoff: confidence < 0.65 goes to human review, not Gemini. No human accuracy, latency or cost was measured.",
+            "- `make verify` uses Python 3 only, no model or paid calls. The committed metrics.json is a historical snapshot; `make report` regenerates it from local cached data only.",
+            "- For actual CPU inference, explicitly run `make setup` (downloads dependencies), then obtain the gated `google/embeddinggemma-300m` snapshot in the Hugging Face cache after accepting its terms (e.g. `.venv/bin/hf download google/embeddinggemma-300m` with authorized access; the historical Cloud Run revision was `57c266a740f537b4dc058e1b0cda161fd15afa75`, so check the returned snapshot path before comparing). `make offline-ready` checks cached loading; `make demo` trains a missing local head in isolation from historical evidence using the tracked splits. Allow ample RAM and CPU time (historical embedding alone ~20.6 minutes); no paid Gemini calls are required.",
             "- Break-even excludes engineering/maintenance, GPU/TPU and idle service cost, human review, network, residency and quality differences. "
             "Prompted/tuned rates use historical runs and the CPU estimate is not a GPU/TPU measurement. "
             "The preflight is a sizing heuristic, not an ROI point or bill.",

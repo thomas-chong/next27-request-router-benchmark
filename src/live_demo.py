@@ -1,7 +1,6 @@
-"""Live demo (< 6 min): route 5 pre-screened customer requests, fall back to Gemini on abstain,
-then print the comparison table and key numbers from results/ (precomputed by the full run).
+"""Live CPU demo: route confident requests and leave abstentions unresolved for human review.
 
-Every Gemini call here is real and logged to results/spend.jsonl.
+The comparison table is historical, precomputed evidence; no API calls are made.
 """
 import argparse
 import json
@@ -10,8 +9,7 @@ import time
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
-from api_eval import classify  # noqa: E402
-from config import FALLBACK_MODEL, RESULTS  # noqa: E402
+from config import RESULTS  # noqa: E402
 from decision_model import DecisionModel  # noqa: E402
 
 
@@ -31,7 +29,7 @@ def main():
     print("=" * 78)
     print("One decision, typed: which team owns this customer request?")
     print('Contract: {"queue": <one of 10 teams>, "confidence": 0..1, "abstain": bool}')
-    print("Decision model: EmbeddingGemma-300m + trained head, on CPU. Fallback: " + FALLBACK_MODEL)
+    print("Decision model: EmbeddingGemma-300m + trained head, on CPU. Unsure cases: human review required.")
     print("=" * 78)
     model = DecisionModel.load(threads=2)
     print(f"Abstain threshold (set on the calibration split): confidence < {model.threshold}")
@@ -47,16 +45,11 @@ def main():
         print(f"  Gemma decision ({ms:.0f} ms, CPU): {json.dumps(d)}")
         rec = {"row_id": r["row_id"], "true_queue": r["true_queue"], "gemma": d, "gemma_ms": round(ms, 1)}
         if d["abstain"]:
-            print(f"  -> not sure (confidence {d['confidence']:.2f} < {model.threshold}); asking {FALLBACK_MODEL} ...")
-            g = classify(FALLBACK_MODEL, r["text"], purpose="live_demo")
-            print(f"  Gemini decision ({g['latency_s']*1000:.0f} ms, API): queue={g['pred_queue']} "
-                  f"confidence={g['confidence']}")
-            rec["gemini"] = g
-            final = g["pred_queue"]
+            print("  Human review required — unresolved; no team assigned (review workflow not integrated).")
+            rec.update(status="human_review_required", final=None)
         else:
-            final = d["queue"]
-        print(f"  Routed to: {final}   (dataset label: {r['true_queue']})")
-        rec["final"] = final
+            print(f"  Routed to: {d['queue']}   (dataset label: {r['true_queue']})")
+            rec.update(status="routed", final=d["queue"])
         log.append(rec)
 
     pause(args, "comparison table")
@@ -66,8 +59,10 @@ def main():
     print((RESULTS / "comparison.md").read_text())
     m = json.loads((RESULTS / "metrics.json").read_text())
     cs = m["systems"]["cascade"]["full"]
-    print(f"Full held-out (n={cs['n']}): Gemma answers {cs['coverage_by_gemma']:.1%} itself, "
-          f"accuracy on those {cs['accuracy_gemma_kept']:.3f}; with Gemini fallback overall {cs['accuracy']:.3f}.")
+    print(f"Full held-out (n={cs['n']}): Gemma auto-routes {cs['coverage_by_gemma']:.1%}, "
+          f"accuracy on those {cs['accuracy_gemma_kept']:.1%}; {cs['abstain_rate']:.1%} require human review.")
+    print(f"Historical Flash-Lite fallback experiment only: overall accuracy {cs['accuracy']:.1%}. "
+          "Not part of the live routing policy; human-review accuracy is unmeasured.")
     print(f"Calibration error (ECE): {m['calibration']['ece_calibrated']:.3f} calibrated vs "
           f"{m['calibration']['ece_uncalibrated']:.3f} uncalibrated.")
     print("Gemma cost is an ESTIMATE (Cloud Run CPU list price x measured CPU latency); API costs are measured tokens.")
