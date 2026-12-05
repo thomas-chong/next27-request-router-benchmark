@@ -28,3 +28,9 @@ The preflight sizes the managed-API workload; it does not rerun inference.
 - **A past CPU rehearsal, not a running service.** The Cloud Run CPU rehearsal was measured and torn down. Serving live in the proposed talk is planned, no GPU result exists, and serving costs are estimates, not bills.
 
 [Benchmark methods, run paths, and caveats](docs/benchmark.md) · [Claims and provenance](numbers.md)
+
+## License
+
+- **Code:** [Apache License 2.0](LICENSE).
+- **Data:** the files derived from BANKING77 stay under CC BY 4.0, as [data/NOTICE.md](data/NOTICE.md) says.
+- **Exported classifier head:** [models/decision_model.json](models/decision_model.json) stays under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms).
