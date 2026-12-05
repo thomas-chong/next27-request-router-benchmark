@@ -21,7 +21,9 @@ HELDOUT_SHA = "9abf0d2f9f59993986837ea95a35de60c991f83c82180eb6b9007629b811c87c"
 BASELINE_SHA = "7c3b4111433c7152a721960932f382afae8f2282797f37f910b8a9f8a1893e4b"
 N = 1000
 SERVICE = r"next27-bench-[a-z0-9]+(?:-[a-z0-9]+)*"
+REVIEW_SERVICE = r"next27-rr-[a-z0-9]+(?:-[a-z0-9]+)*"
 URL = re.compile(rf"https://({SERVICE}(?:-[a-z0-9]+-uc\.a|-\d+\.us-central1)\.run\.app)/?")
+REVIEW_URL = re.compile(rf"https://({REVIEW_SERVICE}(?:-[a-z0-9]+-uc\.a|-\d+\.us-central1)\.run\.app)/?")
 JWT = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
 
 
@@ -29,10 +31,11 @@ class BenchmarkError(Exception):
     pass
 
 
-def run_host(url):
-    match = URL.fullmatch(url)
+def run_host(url, require_review_policy=False):
+    match = (REVIEW_URL if require_review_policy else URL).fullmatch(url)
     if not match or len(match[1].split('.')[0]) > 63:
-        raise BenchmarkError("URL must be the supplied HTTPS next27-bench-* us-central1 run.app service origin")
+        prefix = "next27-rr-*" if require_review_policy else "next27-bench-*"
+        raise BenchmarkError(f"URL must be the supplied HTTPS {prefix} us-central1 run.app service origin")
     return match[1]
 
 
@@ -88,7 +91,7 @@ def number(value):
     return type(value) in (int, float) and abs(value) <= 10**9
 
 
-def validate_reply(reply, expected, queues, index, instance):
+def validate_reply(reply, expected, queues, index, instance, require_review_policy=False):
     if not isinstance(reply, dict) or any(reply.get(k) != v for k, v in PINS.items()):
         raise BenchmarkError("Unexpected model identity")
     device = reply.get("device")
@@ -106,7 +109,7 @@ def validate_reply(reply, expected, queues, index, instance):
     key, revision = reply.get("instance"), reply.get("revision")
     if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{32}", key):
         raise BenchmarkError("Missing instance identity")
-    if not isinstance(revision, str) or not re.fullmatch(SERVICE, revision):
+    if not isinstance(revision, str) or not re.fullmatch(REVIEW_SERVICE if require_review_policy else SERVICE, revision):
         raise BenchmarkError("Missing rehearsal revision identity")
     process = (key, revision)
     if instance and instance != process:
@@ -121,9 +124,16 @@ def validate_reply(reply, expected, queues, index, instance):
             or type(abstain) is not bool or not number(compute) or compute < 0
             or not number(startup) or startup < 0 or type(threads) is not int or not 1 <= threads <= 256):
         raise BenchmarkError("Invalid decision/timing payload")
-    return process, {k: reply[k] for k in ("device", "accelerator", "torch_version", "cuda_version", "threads",
-                                           "instance", "revision", "startup_ms", "request_index", "queue",
-                                           "confidence", "abstain", "latency_ms")}
+    decision = {k: reply[k] for k in ("device", "accelerator", "torch_version", "cuda_version", "threads",
+                                      "instance", "revision", "startup_ms", "request_index", "queue",
+                                      "confidence", "abstain", "latency_ms")}
+    if require_review_policy:
+        status = "human_review_required" if abstain else "routed"
+        final_queue = None if abstain else queue
+        if reply.get("status") != status or "final_queue" not in reply or reply["final_queue"] != final_queue:
+            raise BenchmarkError("Invalid human review policy")
+        decision.update(status=status, final_queue=final_queue)
+    return process, decision
 
 
 def timings(values):
@@ -133,10 +143,16 @@ def timings(values):
     return {"p50": statistics.median(ordered), "p95": ordered[math.ceil(.95 * len(ordered)) - 1]}
 
 
-def replay(connection, token, expected, rows, queues, warmups, trace, summary):
+def replay(connection, token, expected, rows, queues, warmups, trace, summary, require_review_policy=False):
     instance = None
     measured = []
-    trials = [("cold", rows[:1]), ("warmup", rows[:warmups]), ("warm", rows)]
+    trials = [("warmup", rows[:warmups]), ("warm", rows)]
+    if require_review_policy:
+        if len(rows) != N or len({row[0] for row in rows}) != N or not 1 <= warmups <= 20:
+            raise BenchmarkError("Expected 1,000 distinct rows and 1–20 warmups")
+        summary["require_review_policy"] = True
+    else:
+        trials.insert(0, ("cold", rows[:1]))
     index = 0
     for phase, samples in trials:
         for row_id, text, gold, ref_queue, ref_abstain, ref_confidence in samples:
@@ -146,7 +162,7 @@ def replay(connection, token, expected, rows, queues, warmups, trace, summary):
             try:
                 raw = post(connection, token, text)
                 elapsed = (time.perf_counter() - start) * 1000
-                instance, decision = validate_reply(raw, expected, queues, index, instance)
+                instance, decision = validate_reply(raw, expected, queues, index, instance, require_review_policy)
                 record.update(decision, e2e_ms=elapsed, baseline_queue=ref_queue,
                               baseline_abstain=ref_abstain, baseline_confidence=ref_confidence)
                 if phase == "cold":
@@ -161,6 +177,10 @@ def replay(connection, token, expected, rows, queues, warmups, trace, summary):
                 trace.flush()
                 summary["warm_completed"] = len(measured)
 
+    summarize_warm(measured, summary)
+
+
+def summarize_warm(measured, summary):
     total = len(measured)
     retained = [r for r in measured if not r["abstain"]]
     summary.update(warm_e2e_ms=timings([r["e2e_ms"] for r in measured]),
@@ -186,12 +206,14 @@ def main():
     parser.add_argument("--out-dir", required=True, type=Path, help="New directory for requests.jsonl and summary.json")
     parser.add_argument("--wall-seconds", type=int, default=300)
     parser.add_argument("--warmups", type=int, default=5)
+    parser.add_argument("--require-review-policy", action="store_true",
+                        help="Validate final routing policy on next27-rr-*; warmups only before measured rows")
     args = parser.parse_args()
     if not 1 <= args.wall_seconds <= 3600 or not 1 <= args.warmups <= 20:
         parser.error("wall-seconds must be 1–3600 and warmups 1–20")
     os.umask(0o077)
     try:
-        host = run_host(args.url)
+        host = run_host(args.url, args.require_review_policy)
         args.out_dir.mkdir()
     except (BenchmarkError, OSError) as exc:
         print(f"Rehearsal not started: {exc}", file=sys.stderr)
@@ -214,7 +236,8 @@ def main():
         connection = http.client.HTTPSConnection(host, timeout=min(args.wall_seconds, 240),
                                                    context=ssl.create_default_context())
         with (args.out_dir / "requests.jsonl").open("x", encoding="utf-8") as trace:
-            replay(connection, token, args.expect_device, rows, queues, args.warmups, trace, summary)
+            replay(connection, token, args.expect_device, rows, queues, args.warmups, trace, summary,
+                   args.require_review_policy)
         summary["complete"] = True
     except BenchmarkError as exc:
         summary["error"] = str(exc)
